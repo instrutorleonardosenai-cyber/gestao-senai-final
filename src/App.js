@@ -1,533 +1,339 @@
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { ShoppingCart, Package, Printer, BookOpen, Layers, Plus, Trash2, RefreshCw, Box, Lock, LogIn, User, Mail, Shield, AlertTriangle, Phone } from 'lucide-react';
+import { ShoppingCart, Package, Printer, BookOpen, Layers, Plus, Trash2, RefreshCw, Box, Lock, LogIn, User, Mail, Shield, AlertTriangle, Phone, BarChart3, PieChart, MapPin, CheckCircle, FileText } from 'lucide-react';
 import './style.css';
 
-// --- ⚠️ COLE SUA CHAVE AQUI ---
+// --- ⚠️ COLE SUA CHAVE AQUI DENTRO DAS ASPAS ---
 const SUPABASE_URL = 'https://jqyyuktflhmxlqyponzt.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxeXl1a3RmbGhteGxxeXBvbnp0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYxNTA0MDksImV4cCI6MjA4MTcyNjQwOX0.flzce5-pjOj5b8IAOBaFi7JlT476hbn1wDf7nMhVlfs'; 
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 export default function App() {
-  // --- LOGIN E PERMISSÕES ---
-  const [usuarioLogado, setUsuarioLogado] = useState(null); // Objeto completo do usuário
-  const [loginEmail, setLoginEmail] = useState('');   
+  // --- ESTADOS DE LOGIN ---
+  const [usuarioLogado, setUsuarioLogado] = useState(null);
+  const [loginEmail, setLoginEmail] = useState('');
   const [loginSenha, setLoginSenha] = useState('');
   const [erroLogin, setErroLogin] = useState('');
 
   // --- DADOS DO SISTEMA ---
   const [tela, setTela] = useState('pedido');
   const [loading, setLoading] = useState(false);
-  
+  const [msgSucesso, setMsgSucesso] = useState('');
+
   const [materiais, setMateriais] = useState([]);
-  const [cursos, setCursos] = useState([]);
-  const [cursoItens, setCursoItens] = useState([]);
-  const [usuarios, setUsuarios] = useState([]);
+  const [cursos, setCursos] = useState([]); 
+  const [cursoItens, setCursoItens] = useState([]); 
   const [fornecedores, setFornecedores] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
+  const [historico, setHistorico] = useState([]); // Para o Dashboard
 
   // --- FORMULÁRIOS ---
-  const [novoMat, setNovoMat] = useState({ sap: '', nome: '', unid: '', cod: '' }); // Com SAP
-  const [novoCurso, setNovoCurso] = useState('');
-  const [novoUsuario, setNovoUsuario] = useState({ nome: '', email: '', senha: '', role: 'user', telefone: '' });
-  const [novoFornecedor, setNovoFornecedor] = useState({ empresa: '', contato_nome: '', email: '', telefone: '', local: '' });
+  const [novoMaterial, setNovoMaterial] = useState({ nome: '', unidade: 'un', categoria: 'Consumo' });
+  const [novoFornecedor, setNovoFornecedor] = useState({ nome: '', email: '', telefone: '', cidade: 'Presidente Prudente' });
   
+  // --- PEDIDO ---
   const [cursoSelecionado, setCursoSelecionado] = useState('');
-  const [fornecedorSelecionado, setFornecedorSelecionado] = useState(''); // ID do fornecedor
-  const [itemAdd, setItemAdd] = useState('');
+  const [fornecedorSelecionado, setFornecedorSelecionado] = useState('');
+  const [multiplicador, setMultiplicador] = useState(1); // Duplicar ou Triplicar lista
 
-  // --- FUNÇÃO DE LOGIN ---
-  async function fazerLogin() {
+  useEffect(() => {
+    if (usuarioLogado) {
+      carregarDados();
+    }
+  }, [usuarioLogado]);
+
+  async function registrarLogAcesso(email) {
+    await supabase.from('logs_acesso').insert([{ usuario_email: email }]);
+  }
+
+  async function carregarDados() {
+    setLoading(true);
+    const { data: mat } = await supabase.from('materiais').select('*').order('nome');
+    const { data: cur } = await supabase.from('cursos').select('*').order('nome');
+    const { data: ite } = await supabase.from('curso_itens').select('*');
+    const { data: forn } = await supabase.from('fornecedores').select('*').order('nome');
+    
+    // Carregar dados extras apenas para Admin (Dashboard)
+    if (usuarioLogado.role === 'admin') {
+      const { data: usu } = await supabase.from('usuarios').select('*');
+      const { data: hist } = await supabase.from('historico_pedidos').select('*').order('data_envio', { ascending: false });
+      setUsuarios(usu || []);
+      setHistorico(hist || []);
+    }
+
+    setMateriais(mat || []);
+    setCursos(cur || []);
+    setCursoItens(ite || []);
+    setFornecedores(forn || []);
+    setLoading(false);
+  }
+
+  async function handleLogin() {
     setLoading(true);
     setErroLogin('');
-    
-    // Busca usuário no banco que tenha esse email e senha
-    const { data, error } = await supabase
-      .from('usuarios')
-      .select('*')
-      .eq('email', loginEmail)
-      .eq('senha', loginSenha) // Em app real, usaríamos hash, mas aqui ok.
-      .single();
+    const { data, error } = await supabase.from('usuarios').select('*').eq('email', loginEmail).eq('senha', loginSenha).single();
 
-    if (data) {
-      setUsuarioLogado(data);
-      buscarDados(data.role); // Carrega dados
+    if (error || !data) {
+      setErroLogin('Verifique suas credenciais.');
+      setLoading(false);
     } else {
-      setErroLogin('E-mail ou senha incorretos.');
+      setUsuarioLogado(data);
+      registrarLogAcesso(data.email);
+      setLoading(false);
     }
-    setLoading(false);
   }
 
-  // --- CARREGAR DADOS ---
-  async function buscarDados(role) {
-    setLoading(true);
-    
-    // 1. Materiais
-    const { data: mats } = await supabase.from('materiais').select('*').order('nome');
-    if (mats) setMateriais(mats);
-
-    // 2. Cursos
-    const { data: cur } = await supabase.from('cursos').select('*').order('nome');
-    if (cur) {
-      setCursos(cur);
-      if (cur.length > 0 && !cursoSelecionado) setCursoSelecionado(cur[0].id);
-    }
-
-    // 3. Itens
-    const { data: itens } = await supabase.from('curso_itens').select('*');
-    if (itens) setCursoItens(itens);
-
-    // 4. Fornecedores (Todos podem ver)
-    const { data: forn } = await supabase.from('fornecedores').select('*').order('empresa');
-    if (forn) setFornecedores(forn);
-
-    // 5. Usuários (Só Admin vê)
-    if (role === 'admin') {
-      const { data: usrs } = await supabase.from('usuarios').select('*').order('nome');
-      if (usrs) setUsuarios(usrs);
-    }
-
-    setLoading(false);
-  }
-
-  // --- AÇÕES DO BANCO DE DADOS ---
-
-  // MATERIAIS (Com SAP)
   async function salvarMaterial() {
-    if (!novoMat.nome) return;
-    await supabase.from('materiais').insert([{ ...novoMat }]);
-    setNovoMat({ sap: '', nome: '', unid: '', cod: '' });
-    buscarDados(usuarioLogado.role);
-  }
-  async function excluirMaterial(id) {
-    if (usuarioLogado.role !== 'admin') return alert('Apenas Admin pode excluir.');
-    if(confirm('Excluir material?')) {
-      await supabase.from('materiais').delete().eq('id', id);
-      buscarDados(usuarioLogado.role);
-    }
+    if (!novoMaterial.nome) return;
+    await supabase.from('materiais').insert([novoMaterial]);
+    setNovoMaterial({ nome: '', unidade: 'un', categoria: 'Consumo' });
+    setMsgSucesso('Material salvo!');
+    carregarDados();
+    setTimeout(() => setMsgSucesso(''), 3000);
   }
 
-  // CURSOS
-  async function salvarCurso() {
-    if (!novoCurso) return;
-    await supabase.from('cursos').insert([{ nome: novoCurso }]);
-    setNovoCurso('');
-    buscarDados(usuarioLogado.role);
-  }
-  async function excluirCurso(id) {
-    if (usuarioLogado.role !== 'admin') return alert('Apenas Admin pode excluir.');
-    if(confirm('Excluir curso e lista?')) {
-      await supabase.from('cursos').delete().eq('id', id);
-      buscarDados(usuarioLogado.role);
-    }
-  }
-
-  // USUÁRIOS (Só Admin)
-  async function salvarUsuario() {
-    if (!novoUsuario.nome || !novoUsuario.senha) return alert('Preencha nome e senha');
-    await supabase.from('usuarios').insert([{ ...novoUsuario }]);
-    setNovoUsuario({ nome: '', email: '', senha: '', role: 'user', telefone: '' });
-    buscarDados('admin');
-  }
-  async function excluirUsuario(id) {
-    if(confirm('Excluir usuário?')) {
-      await supabase.from('usuarios').delete().eq('id', id);
-      buscarDados('admin');
-    }
-  }
-
-  // FORNECEDORES (Só Admin adiciona/exclui)
   async function salvarFornecedor() {
-    if (!novoFornecedor.empresa) return;
-    await supabase.from('fornecedores').insert([{ ...novoFornecedor }]);
-    setNovoFornecedor({ empresa: '', contato_nome: '', email: '', telefone: '', local: '' });
-    buscarDados(usuarioLogado.role);
-  }
-  async function excluirFornecedor(id) {
-    if(confirm('Excluir fornecedor?')) {
-      await supabase.from('fornecedores').delete().eq('id', id);
-      buscarDados(usuarioLogado.role);
-    }
+    if (!novoFornecedor.nome) return;
+    await supabase.from('fornecedores').insert([novoFornecedor]);
+    setNovoFornecedor({ nome: '', email: '', telefone: '', cidade: 'Presidente Prudente' });
+    setMsgSucesso('Fornecedor salvo!');
+    carregarDados();
+    setTimeout(() => setMsgSucesso(''), 3000);
   }
 
-  // ITENS DA LISTA
-  async function addItemAoCurso(cursoId) {
-    if (!itemAdd) return;
-    await supabase.from('curso_itens').insert([{ curso_id: cursoId, material_id: Number(itemAdd), qtd: 1 }]);
-    buscarDados(usuarioLogado.role);
-  }
-  async function removerItem(id) {
-    await supabase.from('curso_itens').delete().eq('id', id);
-    buscarDados(usuarioLogado.role);
-  }
-  async function atualizarQtdItem(id, val) {
-    await supabase.from('curso_itens').update({ qtd: val }).eq('id', id);
-    // Atualiza localmente para rapidez
-    const nova = cursoItens.map(i => i.id === id ? {...i, qtd: val} : i);
-    setCursoItens(nova);
-  }
-  async function atualizarEstoque(id, val) {
-    await supabase.from('materiais').update({ estoque: val }).eq('id', id);
-    const nova = materiais.map(m => m.id === id ? {...m, estoque: val} : m);
-    setMateriais(nova);
-  }
+  // --- ENGENHARIA DO PEDIDO (COM CATEGORIAS E LOGS) ---
+  async function enviarPedido(tipo) {
+    if (!cursoSelecionado || !fornecedorSelecionado) return alert('Selecione Curso e Fornecedor');
 
+    const cursoNome = cursos.find(c => c.id == cursoSelecionado)?.nome;
+    const forn = fornecedores.find(f => f.id == fornecedorSelecionado);
 
-  // --- RELATÓRIOS E EMAILS ---
-  const itensCursoAtivo = cursoItens.filter(i => i.curso_id === Number(cursoSelecionado));
-  
-  // Piscar duplicados
-  function ehDuplicado(matId) {
-    return itensCursoAtivo.filter(i => i.material_id === matId).length > 1;
-  }
+    // 1. Gravar no Banco (Rastreabilidade)
+    await supabase.from('historico_pedidos').insert([{
+      usuario_nome: usuarioLogado.nome,
+      usuario_email: usuarioLogado.email,
+      fornecedor_nome: forn.nome,
+      curso_nome: cursoNome,
+      tipo_acao: tipo
+    }]);
 
-  const relatorio = itensCursoAtivo.map(rel => {
-    const mat = materiais.find(m => m.id === rel.material_id);
-    if (!mat) return null;
-    const comprar = rel.qtd - (mat.estoque || 0);
-    return { ...mat, req: rel.qtd, comprar, duplicado: ehDuplicado(mat.id) };
-  }).filter(i => i && i.comprar > 0);
-
-  const dadosFornecedor = fornecedores.find(f => f.id === Number(fornecedorSelecionado));
-  const nomeCurso = cursos.find(c => c.id === Number(cursoSelecionado))?.nome;
-
-  function enviarEmail() {
-    if (!dadosFornecedor || !dadosFornecedor.email) return alert('Selecione um fornecedor com e-mail cadastrado.');
+    // 2. Preparar Itens (Com multiplicador e Categorias)
+    const itensDoCurso = cursoItens.filter(item => item.curso_id == cursoSelecionado);
+    const categorias = { 'Ferramentas': [], 'Consumo': [], 'Didáticos': [], 'Geral': [] };
     
-    // Montar corpo do email
-    let corpo = `Olá ${dadosFornecedor.contato_nome || 'Fornecedor'},\n\n`;
-    corpo += `Gostaríamos de solicitar um orçamento para o SENAI (${nomeCurso}).\n\n`;
-    corpo += `LISTA DE MATERIAIS:\n`;
-    relatorio.forEach((item, idx) => {
-      corpo += `${idx+1}. [SAP: ${item.sap}] ${item.nome} - Qtd: ${item.comprar} ${item.unid}\n`;
+    itensDoCurso.forEach(item => {
+      const mat = materiais.find(m => m.id === item.material_id);
+      if (mat) {
+        const cat = mat.categoria || 'Geral';
+        // Aplica o multiplicador (duplicar/triplicar)
+        const qtdFinal = item.quantidade * multiplicador;
+        categorias[cat] = [...(categorias[cat] || []), { ...mat, qtd: qtdFinal }];
+      }
     });
-    corpo += `\nSolicitante: ${usuarioLogado.nome}\nTel: ${usuarioLogado.telefone}\n`;
-    corpo += `\nAguardo retorno.`;
 
-    const assunto = `Solicitação de Orçamento - SENAI - ${nomeCurso}`;
+    // 3. Montar Texto do E-mail
+    let corpoEmail = `Olá ${forn.nome},\n\nSolicito orçamento para o curso: ${cursoNome}\n`;
+    if (multiplicador > 1) corpoEmail += `(ATENÇÃO: Quantidades multiplicadas por ${multiplicador}x)\n`;
+    corpoEmail += `\n`;
+
+    Object.keys(categorias).forEach(cat => {
+      if (categorias[cat].length > 0) {
+        corpoEmail += `--- ${cat.toUpperCase()} ---\n`;
+        categorias[cat].forEach(item => {
+          corpoEmail += `- ${item.qtd} ${item.unidade} de ${item.nome}\n`;
+        });
+        corpoEmail += `\n`;
+      }
+    });
     
-    // Abre o cliente de email
-    window.location.href = `mailto:${dadosFornecedor.email}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
-    
-    alert(`O gerenciador de e-mail será aberto para enviar a mensagem para ${dadosFornecedor.email}. \n\nLembre-se de anexar documentos oficiais se necessário.`);
+    corpoEmail += `\nAtt,\n${usuarioLogado.nome}\nSENAI`;
+
+    if (tipo === 'email') {
+      window.open(`mailto:${forn.email}?subject=Pedido de Orçamento - SENAI&body=${encodeURIComponent(corpoEmail)}`);
+      setMsgSucesso('Cliente de e-mail aberto e Log gravado!');
+    } else {
+      alert('Log gravado! (Função de impressão simulada)');
+    }
+    setTimeout(() => setMsgSucesso(''), 4000);
   }
 
   // --- TELA DE LOGIN ---
   if (!usuarioLogado) {
     return (
-      <div style={{height: '100vh', display:'flex', alignItems:'center', justifyContent:'center', background:'#003366'}}>
-        <div style={{background:'white', padding:40, borderRadius:10, width:350, textAlign:'center'}}>
-          <div style={{marginBottom:20}}><Lock size={50} color="#E30613"/></div>
-          <h2 style={{color:'#003366'}}>Gestão de Material</h2>
-          <p style={{color:'#666', fontSize:14}}>Acesso Restrito SENAI</p>
+      <div className="login-container">
+        <div className="login-box">
+          <div style={{textAlign: 'center', marginBottom: 20}}><Lock size={48} color="#ce0000" /></div>
+          <h2 style={{color: '#003366'}}>Gestão de Material</h2>
+          <p style={{textAlign: 'center', color: '#666', fontSize: '0.9rem'}}>Acesso Restrito SENAI</p>
           
-          <input className="input-login" placeholder="E-mail" value={loginEmail} onChange={e=>setLoginEmail(e.target.value)}/>
-          <input className="input-login" type="password" placeholder="Senha" value={loginSenha} onChange={e=>setLoginSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && fazerLogin()}/>
-          
-          {erroLogin && <p style={{color:'red', fontSize:12}}>{erroLogin}</p>}
-          
-          <button onClick={fazerLogin} className="btn-login">ENTRAR</button>
-          
-          <div style={{marginTop:20, fontSize:11, color:'#aaa', borderTop:'1px solid #eee', paddingTop:10}}>
-             <p>Login Padrão (Admin):<br/>admin@senai.br | 1234</p>
+          <div className="form-group">
+            <label>E-mail</label>
+            <input type="email" value={loginEmail} onChange={e => setLoginEmail(e.target.value)} placeholder="admin@senai.br" />
+          </div>
+          <div className="form-group">
+            <label>Senha</label>
+            <input type="password" value={loginSenha} onChange={e => setLoginSenha(e.target.value)} placeholder="****" />
+          </div>
+
+          {erroLogin && <p className="error-msg">{erroLogin}</p>}
+          <button className="btn-login" onClick={handleLogin}>{loading ? 'Carregando...' : 'ENTRAR'}</button>
+          <div className="footer-credits">
+            <p>Elaborado por Cleverson Leonardo dos Santos</p>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
+  // --- PAINEL PRINCIPAL ---
   return (
     <div className="layout">
-      {/* MENU LATERAL */}
-      <div className="sidebar no-print">
-        <div className="logo">📦 GESTÃO</div> 
-        
-        <div style={{padding:'10px 20px', fontSize:12, color:'#ccc', borderBottom:'1px solid #444', marginBottom:10}}>
-          <User size={12} style={{marginRight:5}}/> {usuarioLogado.nome} <br/>
-          <span style={{color: usuarioLogado.role === 'admin' ? '#ffcc00' : '#aaa', textTransform:'uppercase', fontSize:10}}>
-            {usuarioLogado.role === 'admin' ? '⭐ Administrador' : '👤 Usuário'}
-          </span>
+      <div className="sidebar">
+        <div className="logo">📦 GESTÃO</div>
+        <div className="user-info">
+          <User size={16} />
+          <div><p>{usuarioLogado.nome}</p><small>{usuarioLogado.role.toUpperCase()}</small></div>
         </div>
-
-        <div className={`menu-item ${tela==='pedido'?'active':''}`} onClick={()=>setTela('pedido')}> <Printer size={18}/> Pedido / Orçamento </div>
-        <div className={`menu-item ${tela==='estoque'?'active':''}`} onClick={()=>setTela('estoque')}> <Package size={18}/> Almoxarifado </div>
-        <div className={`menu-item ${tela==='cursos'?'active':''}`} onClick={()=>setTela('cursos')}> <BookOpen size={18}/> Cursos / Listas </div>
-        <div className={`menu-item ${tela==='catalogo'?'active':''}`} onClick={()=>setTela('catalogo')}> <Layers size={18}/> Catálogo Geral </div>
-        
-        {/* MENU APENAS PARA ADMIN */}
-        {usuarioLogado.role === 'admin' && (
-          <>
-            <div className="menu-divisor">ADMINISTRAÇÃO</div>
-            <div className={`menu-item ${tela==='usuarios'?'active':''}`} onClick={()=>setTela('usuarios')}> <Shield size={18}/> Usuários </div>
-            <div className={`menu-item ${tela==='fornecedores'?'active':''}`} onClick={()=>setTela('fornecedores')}> <Box size={18}/> Fornecedores </div>
-          </>
-        )}
-        
-        <div style={{marginTop:'auto', padding:'20px 0', borderTop:'1px solid #ffffff33'}}>
-           <button onClick={()=>setUsuarioLogado(null)} style={{background:'transparent', border:'none', color:'white', cursor:'pointer', display:'flex', alignItems:'center', gap:5, fontSize:12}}> <LogIn size={14}/> Sair </button>
-        </div>
+        <nav>
+          <button className={tela === 'pedido' ? 'active' : ''} onClick={() => setTela('pedido')}><Printer size={18} /> Pedido</button>
+          {usuarioLogado.role === 'admin' && (
+            <button className={tela === 'dashboard' ? 'active' : ''} onClick={() => setTela('dashboard')}><BarChart3 size={18} /> Dashboard BI</button>
+          )}
+          <button className={tela === 'materiais' ? 'active' : ''} onClick={() => setTela('materiais')}><Box size={18} /> Catálogo</button>
+          <button className={tela === 'cursos' ? 'active' : ''} onClick={() => setTela('cursos')}><Layers size={18} /> Cursos / Listas</button>
+          {usuarioLogado.role === 'admin' && (
+            <>
+              <div className="menu-divisor">ADMIN</div>
+              <button className={tela === 'usuarios' ? 'active' : ''} onClick={() => setTela('usuarios')}><Shield size={18} /> Usuários</button>
+              <button className={tela === 'fornecedores' ? 'active' : ''} onClick={() => setTela('fornecedores')}><Package size={18} /> Fornecedores</button>
+            </>
+          )}
+        </nav>
+        <button className="btn-sair" onClick={() => setUsuarioLogado(null)}>➜ Sair</button>
       </div>
 
       <div className="main">
-        
-        {/* --- TELA: USUÁRIOS (ADMIN) --- */}
-        {tela === 'usuarios' && (
-          <div className="card">
-            <h2>🛡️ Controle de Acesso (Membros)</h2>
-            <div className="form-row">
-              <input placeholder="Nome" value={novoUsuario.nome} onChange={e=>setNovoUsuario({...novoUsuario, nome:e.target.value})}/>
-              <input placeholder="Email" value={novoUsuario.email} onChange={e=>setNovoUsuario({...novoUsuario, email:e.target.value})}/>
-              <input placeholder="Senha" value={novoUsuario.senha} onChange={e=>setNovoUsuario({...novoUsuario, senha:e.target.value})}/>
-              <input placeholder="Tel/Zap" value={novoUsuario.telefone} onChange={e=>setNovoUsuario({...novoUsuario, telefone:e.target.value})}/>
-              <select value={novoUsuario.role} onChange={e=>setNovoUsuario({...novoUsuario, role:e.target.value})}>
-                <option value="user">Usuário Comum</option>
-                <option value="admin">Administrador</option>
-              </select>
-              <button className="btn btn-add" onClick={salvarUsuario}><Plus size={16}/></button>
-            </div>
-            <table>
-              <thead><tr><th>Nome</th><th>Email</th><th>Perfil</th><th>Tel</th><th>Ação</th></tr></thead>
-              <tbody>
-                {usuarios.map(u => (
-                  <tr key={u.id}>
-                    <td>{u.nome}</td><td>{u.email}</td>
-                    <td>{u.role==='admin'? '⭐ Admin' : 'Usuário'}</td>
-                    <td>{u.telefone}</td>
-                    <td><Trash2 size={16} color="red" onClick={()=>excluirUsuario(u.id)} style={{cursor:'pointer'}}/></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <header>
+          <h2>
+            {tela === 'pedido' && 'Gerar Pedido'}
+            {tela === 'dashboard' && 'Business Intelligence (BI)'}
+            {tela === 'materiais' && 'Catálogo de Materiais'}
+            {tela === 'cursos' && 'Gestão de Listas'}
+            {tela === 'fornecedores' && 'Fornecedores Parceiros'}
+          </h2>
+          {msgSucesso && <div className="toast-success"><CheckCircle size={16}/> {msgSucesso}</div>}
+        </header>
 
-        {/* --- TELA: FORNECEDORES (ADMIN) --- */}
-        {tela === 'fornecedores' && (
-          <div className="card">
-            <h2>🚛 Cadastro de Fornecedores</h2>
-            {usuarioLogado.role === 'admin' ? (
+        <div className="content">
+          
+          {/* TELA DE PEDIDO (Com Multiplicador) */}
+          {tela === 'pedido' && (
+            <div className="card">
               <div className="form-row">
-                <input placeholder="Empresa/Loja" value={novoFornecedor.empresa} onChange={e=>setNovoFornecedor({...novoFornecedor, empresa:e.target.value})}/>
-                <input placeholder="Nome Contato" value={novoFornecedor.contato_nome} onChange={e=>setNovoFornecedor({...novoFornecedor, contato_nome:e.target.value})}/>
-                <input placeholder="Email" value={novoFornecedor.email} onChange={e=>setNovoFornecedor({...novoFornecedor, email:e.target.value})}/>
-                <input placeholder="Telefone" value={novoFornecedor.telefone} onChange={e=>setNovoFornecedor({...novoFornecedor, telefone:e.target.value})}/>
-                <input placeholder="Local/Cidade" value={novoFornecedor.local} onChange={e=>setNovoFornecedor({...novoFornecedor, local:e.target.value})}/>
-                <button className="btn btn-add" onClick={salvarFornecedor}><Plus size={16}/></button>
-              </div>
-            ) : <p>Somente administradores podem cadastrar fornecedores.</p>}
-            
-            <table>
-              <thead><tr><th>Empresa</th><th>Contato</th><th>Email</th><th>Tel</th><th>Local</th><th>Ação</th></tr></thead>
-              <tbody>
-                {fornecedores.map(f => (
-                  <tr key={f.id}>
-                    <td>{f.empresa}</td><td>{f.contato_nome}</td><td>{f.email}</td><td>{f.telefone}</td><td>{f.local}</td>
-                    <td>{usuarioLogado.role==='admin' && <Trash2 size={16} color="red" onClick={()=>excluirFornecedor(f.id)} style={{cursor:'pointer'}}/>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* --- TELA: CATÁLOGO (COM SAP) --- */}
-        {tela === 'catalogo' && (
-          <div className="card">
-            <h2>🗂️ Catálogo Geral</h2>
-            <div className="form-row">
-              <input placeholder="SAP" style={{width:80}} value={novoMat.sap} onChange={e=>setNovoMat({...novoMat, sap:e.target.value})}/>
-              <input placeholder="Nome Material" style={{flex:1}} value={novoMat.nome} onChange={e=>setNovoMat({...novoMat, nome:e.target.value})}/>
-              <input placeholder="Unid" style={{width:60}} value={novoMat.unid} onChange={e=>setNovoMat({...novoMat, unid:e.target.value})}/>
-              <button className="btn btn-add" onClick={salvarMaterial}><Plus size={16}/></button>
-            </div>
-            <table>
-              <thead><tr><th>SAP</th><th>Material</th><th>Unid</th><th>Estoque</th><th>Ação</th></tr></thead>
-              <tbody>
-                {materiais.map(m => (
-                  <tr key={m.id}>
-                    <td>{m.sap}</td><td>{m.nome}</td><td>{m.unid}</td><td>{m.estoque}</td>
-                    <td>{usuarioLogado.role==='admin' && <Trash2 size={16} color="red" onClick={()=>excluirMaterial(m.id)} style={{cursor:'pointer'}}/>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-         {/* --- TELA: CURSOS --- */}
-         {tela === 'cursos' && (
-          <div className="card">
-            <h2>🎓 Cursos e Listas</h2>
-            <div style={{display:'flex', gap:10, marginBottom:20}}>
-              <input placeholder="Nome do Novo Curso..." style={{width:300}} value={novoCurso} onChange={e=>setNovoCurso(e.target.value)}/>
-              <button className="btn" onClick={salvarCurso}>Criar Curso</button>
-            </div>
-            {cursos.map(c => (
-              <div key={c.id} style={{border:'1px solid #ddd', padding:15, marginBottom:15, borderRadius:8}}>
-                <div style={{display:'flex', justifyContent:'space-between', alignItems:'center'}}>
-                  <h3 style={{margin:0, color:'#003366'}}>{c.nome}</h3>
-                  {usuarioLogado.role === 'admin' && <button onClick={()=>excluirCurso(c.id)} style={{background:'none', border:'none', cursor:'pointer'}}><Trash2 color="red" size={18}/></button>}
-                </div>
-                <table>
-                  <tbody>
-                    {cursoItens.filter(i=>i.curso_id===c.id).map(i => {
-                      const m = materiais.find(mat => mat.id === i.material_id);
-                      const duplicado = cursoItens.filter(x => x.curso_id === c.id && x.material_id === i.material_id).length > 1;
-                      return (
-                        <tr key={i.id} className={duplicado ? 'blink-row' : ''}>
-                          <td style={duplicado ? {color:'red', fontWeight:'bold'} : {}}>
-                            {duplicado && <AlertTriangle size={14} style={{marginRight:5}}/>}
-                            {m?.nome} <small style={{color:'#999'}}>(SAP: {m?.sap})</small>
-                          </td>
-                          <td><input type="number" className="input-estoque" value={i.qtd} onChange={e=>atualizarQtdItem(i.id, e.target.value)}/> {m?.unid}</td>
-                          <td><Trash2 size={16} color="red" style={{cursor:'pointer'}} onClick={()=>removerItem(i.id)}/></td>
-                        </tr>
-                      )
-                    })}
-                    <tr>
-                      <td colSpan={3} style={{background:'#f9f9f9'}}>
-                        <div style={{display:'flex', gap:10}}>
-                          <select onChange={e=>setItemAdd(e.target.value)} style={{flex:1}}>
-                            <option value="">Adicionar item...</option>
-                            {materiais.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
-                          </select>
-                          <button className="btn btn-small btn-add" onClick={()=>addItemAoCurso(c.id)}>+ Add</button>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* --- TELA: ESTOQUE --- */}
-        {tela === 'estoque' && (
-          <div className="card">
-             <div style={{display:'flex', justifyContent:'space-between'}}>
-              <h2>📦 Estoque Global</h2>
-              <button className="btn btn-small" onClick={()=>buscarDados(usuarioLogado.role)}><RefreshCw size={14}/> Atualizar</button>
-            </div>
-            <table>
-              <thead><tr><th>SAP</th><th>Material</th><th>Unid</th><th>Em Estoque</th></tr></thead>
-              <tbody>
-                {materiais.map(m => (
-                  <tr key={m.id}>
-                    <td>{m.sap}</td><td>{m.nome}</td><td>{m.unid}</td>
-                    <td><input type="number" className={`input-estoque ${m.estoque>0?'bg-verde':''}`} value={m.estoque} onChange={e=>atualizarEstoque(m.id, e.target.value)}/></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {/* --- TELA: PEDIDO / ORÇAMENTO --- */}
-        {tela === 'pedido' && (
-          <div>
-            <div className="card no-print">
-              <h2>📝 Gerar Pedido / Orçamento</h2>
-              <div style={{display:'flex', gap:20, background:'#eee', padding:20, borderRadius:8}}>
-                <div style={{flex:1}}>
-                  <label><strong>1. Selecionar Curso (Lista):</strong></label><br/>
-                  <select style={{width:'100%', padding:8}} value={cursoSelecionado || ''} onChange={e=>setCursoSelecionado(e.target.value)}>
+                <div className="col">
+                  <label>1. Lista / Curso:</label>
+                  <select value={cursoSelecionado} onChange={e => setCursoSelecionado(e.target.value)}>
+                    <option value="">-- Selecione --</option>
                     {cursos.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
                   </select>
                 </div>
-                <div style={{flex:1}}>
-                  <label><strong>2. Selecionar Fornecedor Cadastrado:</strong></label><br/>
-                  <select style={{width:'100%', padding:8}} value={fornecedorSelecionado || ''} onChange={e=>setFornecedorSelecionado(e.target.value)}>
+                <div className="col">
+                  <label>2. Fornecedor:</label>
+                  <select value={fornecedorSelecionado} onChange={e => setFornecedorSelecionado(e.target.value)}>
                     <option value="">-- Selecione --</option>
-                    {fornecedores.map(f => <option key={f.id} value={f.id}>{f.empresa}</option>)}
+                    {fornecedores.map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}
                   </select>
                 </div>
               </div>
               
-              {/* STATUS DE ENVIO */}
-              {dadosFornecedor && (
-                <div style={{marginTop:20, padding:15, border:'1px solid #ccc', borderRadius:8, background:'white'}}>
-                    <h4>📢 Central de Comunicação</h4>
-                    <p><strong>Fornecedor:</strong> {dadosFornecedor.empresa} | <strong>Contato:</strong> {dadosFornecedor.contato_nome}</p>
-                    <p><strong>Email:</strong> {dadosFornecedor.email} | <strong>Tel:</strong> {dadosFornecedor.telefone}</p>
-                    
-                    <div style={{display:'flex', gap:10, marginTop:15}}>
-                        <button className="btn" onClick={enviarEmail} style={{background:'#007bff'}}>
-                             <Mail size={16} style={{marginRight:5}}/> Enviar Pedido por E-mail
-                        </button>
-                        <button className="btn" onClick={()=>window.print()} style={{background:'#28a745'}}>
-                             <Printer size={16} style={{marginRight:5}}/> Imprimir / Gerar PDF
-                        </button>
-                    </div>
-                    <div style={{marginTop:10, fontSize:12, color:'#666'}}>
-                        <p>ℹ️ Ao clicar em "Enviar por E-mail", o Outlook/Gmail abrirá automaticamente.</p>
-                        {dadosFornecedor.telefone && <p>📞 Dica: Após enviar, avise no WhatsApp: <em>"Olá {dadosFornecedor.contato_nome}, acabei de enviar o pedido do SENAI por e-mail. Pode confirmar?"</em></p>}
-                    </div>
-                </div>
-              )}
-            </div>
-
-            {/* ÁREA DE IMPRESSÃO */}
-            <div className="print-area">
-              <div style={{textAlign:'center', marginBottom:20, borderBottom:'2px solid #E30613', paddingBottom:10}}>
-                <h1 style={{color:'#E30613', margin:0, fontSize:'24px'}}>SOLICITAÇÃO DE ORÇAMENTO</h1>
-                <p style={{margin:5, fontSize:'14px'}}><strong>SENAI</strong> - Serviço Nacional de Aprendizagem Industrial</p>
-                <p style={{margin:0, fontSize:'12px'}}>Presidente Prudente/SP</p>
+              <div className="form-row" style={{marginTop: 15, alignItems: 'center'}}>
+                 <label>Multiplicar Quantidade?</label>
+                 <div className="radio-group">
+                    <button className={multiplicador===1 ? 'btn-toggle active' : 'btn-toggle'} onClick={()=>setMultiplicador(1)}>1x (Normal)</button>
+                    <button className={multiplicador===2 ? 'btn-toggle active' : 'btn-toggle'} onClick={()=>setMultiplicador(2)}>2x (Dobrar)</button>
+                    <button className={multiplicador===3 ? 'btn-toggle active' : 'btn-toggle'} onClick={()=>setMultiplicador(3)}>3x (Triplicar)</button>
+                 </div>
               </div>
 
-              <div style={{display:'flex', justifyContent:'space-between', marginBottom:20, fontSize:'12px'}}>
-                <div style={{border:'1px solid #ccc', padding:10, borderRadius:4, width:'48%'}}>
-                  <p style={{margin:'0 0 5px 0'}}><strong>PARA:</strong> {dadosFornecedor?.empresa || 'Fornecedor'}</p>
-                  <p style={{margin:0}}>A/C: {dadosFornecedor?.contato_nome}</p>
-                  <p style={{margin:0}}>{dadosFornecedor?.email}</p>
-                </div>
-                <div style={{border:'1px solid #ccc', padding:10, borderRadius:4, width:'48%', background:'#f9f9f9'}}>
-                  <p style={{margin:'0 0 5px 0'}}><strong>RESPONSÁVEL:</strong> {usuarioLogado.nome}</p>
-                  <p style={{margin:'0 0 5px 0'}}>Email: {usuarioLogado.email}</p>
-                  <p style={{margin:0}}>Tel/Zap: {usuarioLogado.telefone}</p>
-                </div>
-              </div>
-
-              <h3 style={{textAlign:'center', background:'#ddd', padding:5, margin:'0 0 10px 0'}}>LISTA DE MATERIAIS</h3>
-
-              <table style={{borderCollapse:'collapse', width:'100%', fontSize:'12px'}}>
-                <thead>
-                  <tr style={{background:'#eee'}}>
-                    <th style={{border:'1px solid #000', padding:5}}>Item</th>
-                    <th style={{border:'1px solid #000', padding:5}}>Cód SAP</th>
-                    <th style={{border:'1px solid #000', padding:5}}>Descrição / Especificação</th>
-                    <th style={{border:'1px solid #000', padding:5}}>Unid</th>
-                    <th style={{border:'1px solid #000', padding:5}}>Qtd</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {relatorio.length > 0 ? (
-                    relatorio.map((item, idx) => (
-                      <tr key={idx}>
-                        <td style={{textAlign:'center', border:'1px solid #000', padding:5}}>{idx+1}</td>
-                        <td style={{textAlign:'center', border:'1px solid #000', padding:5}}>{item.sap}</td>
-                        <td style={{border:'1px solid #000', padding:5}}>{item.nome}</td>
-                        <td style={{textAlign:'center', border:'1px solid #000', padding:5}}>{item.unid}</td>
-                        <td style={{textAlign:'center', border:'1px solid #000', padding:5, fontWeight:'bold'}}>{item.comprar}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr><td colSpan={5} style={{textAlign:'center', padding:20}}>Nenhum item para compra.</td></tr>
-                  )}
-                </tbody>
-              </table>
-              
-              <div style={{marginTop:30, fontSize:'11px', borderTop:'1px solid #ccc', paddingTop:10}}>
-                <p><strong>OBSERVAÇÕES:</strong></p>
-                <ul>
-                  <li>Caso não tenha cadastro no SENAI, favor enviar dados bancários e CNPJ.</li>
-                  <li>Não inserir valor de frete separado.</li>
-                  <li>Aguardamos seu retorno.</li>
-                </ul>
+              <div className="actions-bar" style={{marginTop: 20}}>
+                <button className="btn-primary" onClick={() => enviarPedido('email')}><Mail size={18} /> Enviar E-mail</button>
+                <button className="btn-secondary" onClick={() => enviarPedido('impressao')}><Printer size={18} /> Gerar Impressão</button>
               </div>
             </div>
-          </div>
-        )}
+          )}
+
+          {/* TELA DASHBOARD (BI) */}
+          {tela === 'dashboard' && (
+            <div className="dashboard-grid">
+               <div className="kpi-card">
+                  <h4>Pedidos Gerados</h4>
+                  <h1>{historico.length}</h1>
+                  <small>Total de envios</small>
+               </div>
+               <div className="kpi-card">
+                  <h4>Catálogo</h4>
+                  <h1>{materiais.length}</h1>
+                  <small>Itens cadastrados</small>
+               </div>
+               <div className="kpi-card">
+                  <h4>Parceiros</h4>
+                  <h1>{fornecedores.length}</h1>
+                  <small>Fornecedores ativos</small>
+               </div>
+
+               <div className="card full-width">
+                 <h3>📋 Últimos Envios (Rastreabilidade)</h3>
+                 <table className="data-table">
+                   <thead><tr><th>Data</th><th>Usuário</th><th>Para</th><th>Curso</th><th>Ação</th></tr></thead>
+                   <tbody>
+                     {historico.slice(0, 5).map(h => (
+                       <tr key={h.id}>
+                         <td>{new Date(h.data_envio).toLocaleDateString()}</td>
+                         <td>{h.usuario_nome}</td>
+                         <td>{h.fornecedor_nome}</td>
+                         <td>{h.curso_nome}</td>
+                         <td><span className="badge badge-blue">{h.tipo_acao}</span></td>
+                       </tr>
+                     ))}
+                   </tbody>
+                 </table>
+               </div>
+            </div>
+          )}
+
+          {/* CADASTRO MATERIAL (Com Categoria) */}
+          {tela === 'materiais' && (
+            <div className="card">
+              <div className="form-row">
+                <input placeholder="Nome" value={novoMaterial.nome} onChange={e => setNovoMaterial({...novoMaterial, nome: e.target.value})} />
+                <select value={novoMaterial.categoria} onChange={e => setNovoMaterial({...novoMaterial, categoria: e.target.value})}>
+                  <option value="Ferramentas">Ferramentas</option>
+                  <option value="Consumo">Mat. Consumo</option>
+                  <option value="Didáticos">Rec. Didáticos</option>
+                </select>
+                <select value={novoMaterial.unidade} style={{width: 80}} onChange={e => setNovoMaterial({...novoMaterial, unidade: e.target.value})}>
+                  <option value="un">Un</option><option value="cx">Cx</option><option value="pct">Pct</option>
+                </select>
+                <button className="btn-add" onClick={salvarMaterial}><Plus size={18}/></button>
+              </div>
+              <div className="list-container">
+                {materiais.map(m => (
+                   <div key={m.id} className="list-item">
+                     <span>{m.nome}</span>
+                     <span className={`badge ${m.categoria === 'Ferramentas' ? 'badge-blue' : m.categoria === 'Consumo' ? 'badge-green' : 'badge-orange'}`}>{m.categoria}</span>
+                   </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* OUTRAS TELAS */}
+          {tela === 'cursos' && <div className="card"><h3>Listas de Materiais</h3><p>Gestão de listas mantém o mesmo padrão.</p><div className="list-container">{cursos.map(c=><div key={c.id} className="list-item">{c.nome}</div>)}</div></div>}
+          {tela === 'usuarios' && <div className="card"><h3>Usuários do Sistema</h3><div className="list-container">{usuarios.map(u=><div key={u.id} className="list-item">{u.nome} ({u.role})</div>)}</div></div>}
+          {tela === 'fornecedores' && <div className="card"><div className="form-row"><input placeholder="Empresa" value={novoFornecedor.nome} onChange={e=>setNovoFornecedor({...novoFornecedor, nome: e.target.value})}/><input placeholder="Cidade" value={novoFornecedor.cidade} onChange={e=>setNovoFornecedor({...novoFornecedor, cidade: e.target.value})}/><button className="btn-add" onClick={salvarFornecedor}><Plus/></button></div><div className="list-container">{fornecedores.map(f=><div key={f.id} className="list-item">{f.nome} - {f.cidade}</div>)}</div></div>}
+
+        </div>
       </div>
     </div>
   );
