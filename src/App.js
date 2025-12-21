@@ -12,7 +12,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 export default function App() {
   // --- LOGIN E PERMISSÕES ---
   const [usuarioLogado, setUsuarioLogado] = useState(null); // Objeto completo do usuário
-  const [loginEmail, setLoginEmail] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');   
   const [loginSenha, setLoginSenha] = useState('');
   const [erroLogin, setErroLogin] = useState('');
 
