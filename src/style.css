@@ -1,224 +1,107 @@
-/* --- ESTILO GERAL (Reset) --- */
-* { box-sizing: border-box; outline: none; }
-body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f8; color: #333; }
+/* --- BASE --- */
+* { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+body, html { margin: 0; padding: 0; background-color: #f4f6f9; height: 100%; }
 
-/* --- LAYOUT PRINCIPAL --- */
-.layout { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+/* --- LOGIN --- */
+.login-wrapper { height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #003366, #ce0000); }
+.login-card { background: white; padding: 40px; border-radius: 10px; width: 100%; max-width: 400px; text-align: center; display: flex; flex-direction: column; gap: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+.login-card input { padding: 12px; border: 1px solid #ccc; border-radius: 5px; font-size: 1rem; }
+.login-card button { padding: 12px; background: #003366; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+.credits { font-size: 0.8rem; color: #666; margin-top: 15px; border-top: 1px solid #eee; padding-top: 10px; }
+.error { color: red; font-size: 0.9rem; }
 
-/* --- SIDEBAR (Menu Lateral - Desktop) --- */
-.sidebar {
-  width: 260px;
-  background: #003366; /* Azul SENAI */
-  color: white;
-  display: flex;
-  flex-direction: column;
-  padding: 20px 0;
-  box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-  flex-shrink: 0;
-  transition: all 0.3s ease;
-}
+/* --- LAYOUT --- */
+.app-layout { display: flex; height: 100vh; }
+.sidebar { width: 250px; background: #222d32; color: white; display: flex; flex-direction: column; padding: 20px; }
+.brand { font-size: 1.5rem; font-weight: bold; margin-bottom: 30px; text-align: center; color: #f4f6f9; }
+.user-box { background: #374850; padding: 10px; border-radius: 5px; display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 0.9rem; }
+.sidebar nav { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.sidebar button { background: none; border: none; color: #b8c7ce; padding: 12px; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+.sidebar button:hover, .sidebar button.active { background: #1a2226; color: white; border-left: 3px solid #ce0000; }
+.menu-divisor { margin-top: 20px; padding-left: 10px; font-size: 0.75rem; color: #666; font-weight: bold; letter-spacing: 1px; }
+.btn-logout { margin-top: auto; color: #ff6b6b !important; }
 
-.logo {
-  font-size: 20px; font-weight: bold; text-align: center;
-  margin-bottom: 20px; padding-bottom: 20px;
-  border-bottom: 1px solid rgba(255,255,255,0.2);
-  letter-spacing: 1px;
-}
+/* --- CONTEÚDO --- */
+.content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+header { background: white; padding: 20px 30px; border-bottom: 1px solid #d2d6de; }
+header h2 { margin: 0; color: #333; font-size: 1.4rem; }
+.work-area { padding: 30px; overflow-y: auto; flex: 1; }
+.panel { background: white; padding: 30px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-top: 3px solid #003366; }
 
-.menu-item {
-  padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 12px;
-  transition: background 0.2s; font-size: 15px; color: rgba(255,255,255,0.8);
-}
-.menu-item:hover { background: rgba(255,255,255,0.1); color: white; }
-.menu-item.active { background: #E30613; color: white; border-left: 4px solid white; } /* Vermelho SENAI */
-.menu-divisor { padding: 20px 20px 5px; font-size: 11px; color: #aaa; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;}
+/* --- COMPONENTES --- */
+.row { display: flex; gap: 30px; margin-bottom: 25px; }
+.row-inline { display: flex; gap: 15px; align-items: flex-end; margin-bottom: 20px; }
+.field { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+label { font-weight: 600; font-size: 0.9rem; color: #444; }
+input, select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; width: 100%; }
 
-/* --- ÁREA PRINCIPAL --- */
-.main { flex: 1; padding: 20px; overflow-y: auto; background: #f0f2f5; }
+.std-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+.std-table th { background: #f4f4f4; padding: 12px; text-align: left; border-bottom: 2px solid #ddd; font-size: 0.9rem; color: #333; }
+.std-table td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.95rem; }
+.row-selected { background-color: #e8f0fe; font-weight: 500; }
+.row-muted { opacity: 0.5; background-color: #f9f9f9; }
 
-/* --- CARTÕES (Cards) --- */
-.card {
-  background: white; padding: 25px; border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px;
-  /* Importante para celular: permite tabela rolar horizontalmente */
-  overflow-x: auto; 
-}
+.toolbar { background: #f9fafc; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 10px; border: 1px solid #eee; margin-bottom: 15px; }
+.btn-tgl { padding: 8px 16px; border: 1px solid #ccc; background: white; cursor: pointer; border-radius: 4px; font-size: 0.9rem; }
+.btn-tgl.on { background: #003366; color: white; border-color: #003366; }
 
-h2 { color: #003366; margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; font-size: 22px; }
+.btn-primary { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.btn-secondary { background: #6c757d; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+.btn-add { background: #28a745; width: 42px; height: 42px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.btn-icon { transition: transform 0.2s; } .btn-icon:hover { transform: scale(1.1); }
+.actions { margin-top: 30px; display: flex; gap: 15px; border-top: 1px solid #eee; padding-top: 20px; }
 
-/* --- FORMULÁRIOS E BOTÕES --- */
-.form-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 6px; }
-input, select {
-  padding: 10px; border: 1px solid #ddd; border-radius: 4px;
-  font-size: 14px; flex: 1; min-width: 150px; /* Garante tamanho mínimo no celular */
-}
-input:focus, select:focus { border-color: #003366; }
-
-.btn {
-  padding: 10px 20px; background: #003366; color: white; border: none;
-  border-radius: 4px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px;
-  white-space: nowrap; transition: background 0.2s;
-}
-.btn:hover { background: #002244; }
-.btn-add { background: #28a745; } .btn-add:hover { background: #218838; }
-.btn-small { padding: 5px 10px; font-size: 12px; }
-.btn-login { width: 100%; margin-top: 10px; font-size: 16px; padding: 12px; }
-.input-login { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
-
-/* --- TABELAS --- */
-table { width: 100%; border-collapse: collapse; min-width: 600px; /* Força scroll no celular */ }
-th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
-th { background: #f8f9fa; color: #555; font-weight: 600; font-size: 14px; }
-tr:hover { background: #f1f1f1; }
-.input-estoque { width: 60px; text-align: center; padding: 5px; min-width: auto; }
-.bg-verde { background: #d4edda; color: #155724; font-weight: bold; }
-
-/* --- ANIMAÇÃO PISCAR (Duplicados) --- */
-@keyframes blink { 0% { opacity: 1; color: red; } 50% { opacity: 0.5; color: darkred; } 100% { opacity: 1; color: red; } }
-.blink-row td { animation: blink 1.5s linear infinite; font-weight: bold; }
+.tag { padding: 3px 8px; border-radius: 10px; font-size: 0.75rem; background: #eee; color: #555; display: inline-block; }
+.list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+.grid-item { border: 1px solid #eee; padding: 15px; border-radius: 5px; display:flex; justify-content: space-between; align-items: center; }
+.dashboard-grid { display: flex; gap: 20px; }
+.kpi-card { flex: 1; background: white; padding: 25px; border-radius: 5px; text-align: center; border-bottom: 4px solid #00a65a; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.kpi-card h1 { margin: 10px 0 0; font-size: 2.5rem; color: #333; }
 
 /* =========================================
-   📱 MODO CELULAR (RESPONSIVO)
-   ========================================= */
-@media (max-width: 768px) {
-  /* Muda layout para coluna */
-  .layout { flex-direction: column; }
-  
-  /* Menu vira barra inferior fixa (estilo App) */
-  .sidebar {
-    position: fixed; bottom: 0; left: 0; width: 100%; height: auto;
-    flex-direction: row; padding: 10px; z-index: 1000;
-    justify-content: space-around; align-items: center;
-    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-  }
-  
-  /* Esconde Logo e Textos desnecessários no Menu do Celular para caber tudo */
-  .sidebar .logo, .sidebar .menu-divisor { display: none; }
-  
-  /* Ícones maiores e texto menor no celular */
-  .menu-item { padding: 5px; flex-direction: column; gap: 2px; font-size: 10px; text-align: center; min-width: 60px; }
-  .menu-item svg { width: 20px; height: 20px; }
-  
-  /* Área principal ajustada para não ficar escondida atrás do menu */
-  .main { margin-bottom: 70px; padding: 10px; }
-  
-  /* Formulários empilhados no celular */
-  .form-row { flex-direction: column; }
-  input, select, .btn { width: 100%; min-width: 0; }
-  
-  /* Tabelas com rolagem horizontal */
-  .card { padding: 15px; overflow-x: scroll; }
-}
-
-/* =========================================
-   🖨️ MODO IMPRESSÃO
+   CONFIGURAÇÃO DE IMPRESSÃO (MODO PAPEL)
    ========================================= */
 @media print {
-  @page { margin: 1cm; size: auto; }
-  body { background: white; -webkit-print-color-adjust: exact; }
-  .no-print, .sidebar, .btn { display: none !important; }
-  .layout { display: block; height: auto; overflow: visible; }
-  .main { padding: 0; margin: 0; overflow: visible; }
-  .card { border: none; box-shadow: none; padding: 0; overflow: visible; }
-  .print-area { display: block !important; }
-}
+  /* 1. Esconde menus, botões e barras laterais */
+  .sidebar, .actions, .toolbar, header, .btn-add, .btn-logout, .user-box, .menu-divisor, .btn-icon {
+    display: none !important;
+  }
 
-/* Esconde área de impressão na tela normal */
-.print-area { display: none; }
+  /* 2. Ajusta o fundo para branco (economia de tinta) */
+  body, .app-layout, .content-area, .panel {
+    background: white !important; margin: 0 !important; padding: 0 !important;
+    width: 100% !important; height: auto !important;
+    border: none !important; box-shadow: none !important; overflow: visible !important;
+  }
 
-/* --- CRÉDITOS E RODAPÉ LOGIN --- */
-.footer-credits { margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; font-size: 0.75rem; color: #888; text-align: center; line-height: 1.4; }
+  /* 3. Estiliza a folha de papel */
+  .panel {
+    padding: 20px !important;
+    border: 2px solid #000 !important;
+  }
 
-/* --- DASHBOARD E KPI --- */
-.dashboard-grid { display: flex; flex-wrap: wrap; gap: 20px; }
-.kpi-card { flex: 1; min-width: 200px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; border-bottom: 4px solid #003366; }
-.kpi-card h1 { font-size: 2.5rem; margin: 10px 0; color: #003366; }
-.kpi-card h4 { color: #666; font-size: 0.9rem; text-transform: uppercase; }
-.full-width { width: 100%; margin-top: 10px; }
+  /* 4. Cabeçalho Oficial */
+  .panel::before {
+    content: "REQUISIÇÃO DE MATERIAL - SENAI"; display: block;
+    font-size: 18pt; font-weight: bold; text-align: center;
+    border-bottom: 2px solid #000; margin-bottom: 30px; padding-bottom: 10px;
+  }
 
-/* --- BADGES E TABELA --- */
-.badge { padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; color: white; font-weight: bold; }
-.badge-blue { background: #007bff; }
-.badge-green { background: #28a745; }
-.badge-orange { background: #fd7e14; }
+  /* 5. Assinatura no rodapé (Corrigido para não aparecer 'nn') */
+  .panel::after {
+    content: "Assinatura do Responsável"; display: block;
+    text-align: center; margin-top: 80px; padding-top: 10px;
+    border-top: 1px solid #000; width: 60%; margin-left: auto; margin-right: auto;
+  }
 
-.data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-.data-table th, .data-table td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
-.data-table th { background: #f8f9fa; color: #333; }
+  /* 6. AQUI ESTÁ A MÁGICA: Esconde itens não selecionados */
+  tr.row-muted {
+    display: none !important;
+  }
 
-/* --- BOTÕES DO MULTIPLICADOR --- */
-.btn-toggle { padding: 8px 15px; border: 1px solid #ddd; background: white; cursor: pointer; }
-.btn-toggle.active { background: #003366; color: white; border-color: #003366; }
-.radio-group { display: flex; gap: 5px; margin-left: 10px; }
-/* --- FUNDO ANIMADO E TRANSPARÊNCIA --- */
-
-/* --- TELA DE LOGIN FINAL (Corrigida e Centralizada) --- */
-
-.login-container {
-  /* Ocupa a tela toda e centraliza o conteúdo */
-  height: 100vh;
-  width: 100%;
-  display: flex;
-  align-items: center;     /* Centraliza Verticalmente */
-  justify-content: center; /* Centraliza Horizontalmente */
-  
-  /* Fundo Gradiente Moderno */
-  background: linear-gradient(-45deg, #001f3f, #003366, #8E0E00, #1F1C18);
-  background-size: 400% 400%;
-  animation: gradientBG 15s ease infinite;
-}
-
-.login-box {
-  /* O Retângulo Central */
-  width: 100%;
-  max-width: 380px; /* Tamanho fixo para não esticar */
-  padding: 40px;
-  
-  /* Efeito de Vidro (Glassmorphism) */
-  background: rgba(255, 255, 255, 0.9); 
-  backdrop-filter: blur(10px);
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.3);
-  box-shadow: 0 20px 50px rgba(0,0,0,0.3); /* Sombra para dar destaque */
-  
-  /* Texto centralizado */
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 15px; /* Espaço entre os campos */
-}
-
-/* Campos de texto mais bonitos */
-.login-box input {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  background: #f9f9f9;
-  outline: none;
-  transition: 0.3s;
-}
-
-.login-box input:focus {
-  border-color: #003366;
-  background: white;
-  box-shadow: 0 0 5px rgba(0, 51, 102, 0.2);
-}
-
-/* Assinatura no rodapé */
-.footer-credits {
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px solid rgba(0,0,0,0.1);
-  font-size: 0.75rem;
-  color: #003366;
-  opacity: 0.6; 
-  font-weight: 600;
-}
-
-/* Animação do Fundo */
-@keyframes gradientBG {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  /* 7. Esconde a coluna de checkbox (1ª coluna) para parecer documento oficial */
+  .std-table th:first-child, 
+  .std-table td:first-child {
+    display: none !important;
+  }
 }
