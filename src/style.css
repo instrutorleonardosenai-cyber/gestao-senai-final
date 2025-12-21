@@ -1,45 +1,127 @@
-:root {
-  --vermelho: #E30613;
-  --azul: #003366;
-  --cinza: #f4f4f5;
-  --verde: #dcfce7;
-  --verde-texto: #166534;
+/* --- ESTILO GERAL (Reset) --- */
+* { box-sizing: border-box; outline: none; }
+body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f8; color: #333; }
+
+/* --- LAYOUT PRINCIPAL --- */
+.layout { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+
+/* --- SIDEBAR (Menu Lateral - Desktop) --- */
+.sidebar {
+  width: 260px;
+  background: #003366; /* Azul SENAI */
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 0;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+  flex-shrink: 0;
+  transition: all 0.3s ease;
 }
 
-body { font-family: 'Segoe UI', sans-serif; background: var(--cinza); margin: 0; padding: 0; color: #333; }
-.layout { display: flex; min-height: 100vh; }
+.logo {
+  font-size: 20px; font-weight: bold; text-align: center;
+  margin-bottom: 20px; padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
+  letter-spacing: 1px;
+}
 
-/* SIDEBAR */
-.sidebar { width: 260px; background: var(--azul); color: white; padding: 20px; display: flex; flex-direction: column; }
-.logo { font-size: 20px; font-weight: bold; border-bottom: 1px solid #ffffff44; padding-bottom: 20px; margin-bottom: 20px; text-align: center; }
-.menu-item { padding: 12px; margin-bottom: 8px; cursor: pointer; border-radius: 6px; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
-.menu-item:hover { background: rgba(255,255,255,0.1); }
-.menu-item.active { background: var(--vermelho); font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+.menu-item {
+  padding: 12px 20px; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  transition: background 0.2s; font-size: 15px; color: rgba(255,255,255,0.8);
+}
+.menu-item:hover { background: rgba(255,255,255,0.1); color: white; }
+.menu-item.active { background: #E30613; color: white; border-left: 4px solid white; } /* Vermelho SENAI */
+.menu-divisor { padding: 20px 20px 5px; font-size: 11px; color: #aaa; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;}
 
-/* MAIN */
-.main { flex: 1; padding: 40px; overflow-y: auto; }
-.card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-h2 { color: var(--azul); border-bottom: 3px solid var(--vermelho); padding-bottom: 10px; margin-top: 0; }
+/* --- ÁREA PRINCIPAL --- */
+.main { flex: 1; padding: 20px; overflow-y: auto; background: #f0f2f5; }
 
-/* ELEMENTOS */
-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-th { background: var(--azul); color: white; padding: 12px; text-align: left; }
-td { padding: 12px; border-bottom: 1px solid #eee; }
-input, select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
-.input-estoque { width: 80px; text-align: center; font-weight: bold; }
-.bg-verde { background-color: var(--verde); color: var(--verde-texto); border-color: var(--verde-texto); }
+/* --- CARTÕES (Cards) --- */
+.card {
+  background: white; padding: 25px; border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px;
+  /* Importante para celular: permite tabela rolar horizontalmente */
+  overflow-x: auto; 
+}
 
-.btn { background: var(--vermelho); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: bold; }
-.btn:hover { background: #b90510; }
+h2 { color: #003366; margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; font-size: 22px; }
+
+/* --- FORMULÁRIOS E BOTÕES --- */
+.form-row { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; background: #f8f9fa; padding: 15px; border-radius: 6px; }
+input, select {
+  padding: 10px; border: 1px solid #ddd; border-radius: 4px;
+  font-size: 14px; flex: 1; min-width: 150px; /* Garante tamanho mínimo no celular */
+}
+input:focus, select:focus { border-color: #003366; }
+
+.btn {
+  padding: 10px 20px; background: #003366; color: white; border: none;
+  border-radius: 4px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px;
+  white-space: nowrap; transition: background 0.2s;
+}
+.btn:hover { background: #002244; }
+.btn-add { background: #28a745; } .btn-add:hover { background: #218838; }
 .btn-small { padding: 5px 10px; font-size: 12px; }
-.btn-add { background: #22c55e; } .btn-add:hover { background: #15803d; }
+.btn-login { width: 100%; margin-top: 10px; font-size: 16px; padding: 12px; }
+.input-login { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
 
-/* IMPRESSÃO */
-.print-area { display: none; }
-@media print {
-  .sidebar, .no-print { display: none !important; }
-  .main { padding: 0; margin: 0; }
-  .card { box-shadow: none; padding: 0; }
-  .print-area { display: block; }
-  body { background: white; }
+/* --- TABELAS --- */
+table { width: 100%; border-collapse: collapse; min-width: 600px; /* Força scroll no celular */ }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+th { background: #f8f9fa; color: #555; font-weight: 600; font-size: 14px; }
+tr:hover { background: #f1f1f1; }
+.input-estoque { width: 60px; text-align: center; padding: 5px; min-width: auto; }
+.bg-verde { background: #d4edda; color: #155724; font-weight: bold; }
+
+/* --- ANIMAÇÃO PISCAR (Duplicados) --- */
+@keyframes blink { 0% { opacity: 1; color: red; } 50% { opacity: 0.5; color: darkred; } 100% { opacity: 1; color: red; } }
+.blink-row td { animation: blink 1.5s linear infinite; font-weight: bold; }
+
+/* =========================================
+   📱 MODO CELULAR (RESPONSIVO)
+   ========================================= */
+@media (max-width: 768px) {
+  /* Muda layout para coluna */
+  .layout { flex-direction: column; }
+  
+  /* Menu vira barra inferior fixa (estilo App) */
+  .sidebar {
+    position: fixed; bottom: 0; left: 0; width: 100%; height: auto;
+    flex-direction: row; padding: 10px; z-index: 1000;
+    justify-content: space-around; align-items: center;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+  }
+  
+  /* Esconde Logo e Textos desnecessários no Menu do Celular para caber tudo */
+  .sidebar .logo, .sidebar .menu-divisor { display: none; }
+  
+  /* Ícones maiores e texto menor no celular */
+  .menu-item { padding: 5px; flex-direction: column; gap: 2px; font-size: 10px; text-align: center; min-width: 60px; }
+  .menu-item svg { width: 20px; height: 20px; }
+  
+  /* Área principal ajustada para não ficar escondida atrás do menu */
+  .main { margin-bottom: 70px; padding: 10px; }
+  
+  /* Formulários empilhados no celular */
+  .form-row { flex-direction: column; }
+  input, select, .btn { width: 100%; min-width: 0; }
+  
+  /* Tabelas com rolagem horizontal */
+  .card { padding: 15px; overflow-x: scroll; }
 }
+
+/* =========================================
+   🖨️ MODO IMPRESSÃO
+   ========================================= */
+@media print {
+  @page { margin: 1cm; size: auto; }
+  body { background: white; -webkit-print-color-adjust: exact; }
+  .no-print, .sidebar, .btn { display: none !important; }
+  .layout { display: block; height: auto; overflow: visible; }
+  .main { padding: 0; margin: 0; overflow: visible; }
+  .card { border: none; box-shadow: none; padding: 0; overflow: visible; }
+  .print-area { display: block !important; }
+}
+
+/* Esconde área de impressão na tela normal */
+.print-area { display: none; }
