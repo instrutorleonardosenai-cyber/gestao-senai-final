@@ -125,3 +125,100 @@ tr:hover { background: #f1f1f1; }
 
 /* Esconde área de impressão na tela normal */
 .print-area { display: none; }
+
+/* --- CRÉDITOS E RODAPÉ LOGIN --- */
+.footer-credits { margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; font-size: 0.75rem; color: #888; text-align: center; line-height: 1.4; }
+
+/* --- DASHBOARD E KPI --- */
+.dashboard-grid { display: flex; flex-wrap: wrap; gap: 20px; }
+.kpi-card { flex: 1; min-width: 200px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; border-bottom: 4px solid #003366; }
+.kpi-card h1 { font-size: 2.5rem; margin: 10px 0; color: #003366; }
+.kpi-card h4 { color: #666; font-size: 0.9rem; text-transform: uppercase; }
+.full-width { width: 100%; margin-top: 10px; }
+
+/* --- BADGES E TABELA --- */
+.badge { padding: 4px 8px; border-radius: 12px; font-size: 0.7rem; color: white; font-weight: bold; }
+.badge-blue { background: #007bff; }
+.badge-green { background: #28a745; }
+.badge-orange { background: #fd7e14; }
+
+.data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.data-table th, .data-table td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+.data-table th { background: #f8f9fa; color: #333; }
+
+/* --- BOTÕES DO MULTIPLICADOR --- */
+.btn-toggle { padding: 8px 15px; border: 1px solid #ddd; background: white; cursor: pointer; }
+.btn-toggle.active { background: #003366; color: white; border-color: #003366; }
+.radio-group { display: flex; gap: 5px; margin-left: 10px; }
+/* --- FUNDO ANIMADO E TRANSPARÊNCIA --- */
+
+/* --- TELA DE LOGIN FINAL (Corrigida e Centralizada) --- */
+
+.login-container {
+  /* Ocupa a tela toda e centraliza o conteúdo */
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;     /* Centraliza Verticalmente */
+  justify-content: center; /* Centraliza Horizontalmente */
+  
+  /* Fundo Gradiente Moderno */
+  background: linear-gradient(-45deg, #001f3f, #003366, #8E0E00, #1F1C18);
+  background-size: 400% 400%;
+  animation: gradientBG 15s ease infinite;
+}
+
+.login-box {
+  /* O Retângulo Central */
+  width: 100%;
+  max-width: 380px; /* Tamanho fixo para não esticar */
+  padding: 40px;
+  
+  /* Efeito de Vidro (Glassmorphism) */
+  background: rgba(255, 255, 255, 0.9); 
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.3); /* Sombra para dar destaque */
+  
+  /* Texto centralizado */
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 15px; /* Espaço entre os campos */
+}
+
+/* Campos de texto mais bonitos */
+.login-box input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #f9f9f9;
+  outline: none;
+  transition: 0.3s;
+}
+
+.login-box input:focus {
+  border-color: #003366;
+  background: white;
+  box-shadow: 0 0 5px rgba(0, 51, 102, 0.2);
+}
+
+/* Assinatura no rodapé */
+.footer-credits {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(0,0,0,0.1);
+  font-size: 0.75rem;
+  color: #003366;
+  opacity: 0.6; 
+  font-weight: 600;
+}
+
+/* Animação do Fundo */
+@keyframes gradientBG {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
