@@ -101,7 +101,6 @@ export default function App() {
     }
   }
 
-  // --- FUNÇÕES DE AÇÃO ---
   function atualizarQuantidade(index, novoValor) {
     const novaLista = [...itensDoPedido];
     const qtd = Number(novoValor) < 0 ? 0 : Number(novoValor);
@@ -155,7 +154,6 @@ export default function App() {
     carregarDados();
   }
 
-  // --- ENVIAR PEDIDO ---
   async function enviarPedido(tipo) {
     if (!cursoSelecionado || !fornecedorSelecionado) return alert('Selecione Curso e Fornecedor.');
     
@@ -282,6 +280,7 @@ export default function App() {
 
           {tela === 'pedido' && (
             <div className="panel">
+               {/* 1. CABEÇALHO (SÓ APARECE NA IMPRESSÃO) */}
                <div className="print-only-header">
                   <div style={{textAlign:'center', marginBottom: 20}}>
                     <h1 style={{margin:0, fontSize:'1.4rem', color:'#ce0000', textTransform: 'uppercase'}}>SENAI Presidente Prudente</h1>
@@ -294,51 +293,71 @@ export default function App() {
                   {cursoAtualNome && <p style={{textAlign:'center', fontWeight:'bold'}}>Lista ref.: {cursoAtualNome}</p>}
                </div>
 
-               <div className="row screen-only">
-                 <div className="field">
-                    <label>1. Lista (Curso):</label>
-                    <select value={cursoSelecionado} onChange={e=>setCursoSelecionado(e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {cursos.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
-                    </select>
+               {/* 2. TABELA INTERATIVA (SÓ APARECE NA TELA DO PC) */}
+               <div className="screen-only-area">
+                 <div className="row">
+                   <div className="field">
+                      <label>1. Lista (Curso):</label>
+                      <select value={cursoSelecionado} onChange={e=>setCursoSelecionado(e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {cursos.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
+                      </select>
+                   </div>
+                   <div className="field">
+                      <label>2. Fornecedor:</label>
+                      <select value={fornecedorSelecionado} onChange={e=>setFornecedorSelecionado(e.target.value)}>
+                        <option value="">-- Selecione --</option>
+                        {fornecedores.map(f=><option key={f.id} value={f.id}>{f.nome || f.empresa}</option>)}
+                      </select>
+                   </div>
                  </div>
-                 <div className="field">
-                    <label>2. Fornecedor:</label>
-                    <select value={fornecedorSelecionado} onChange={e=>setFornecedorSelecionado(e.target.value)}>
-                      <option value="">-- Selecione --</option>
-                      {fornecedores.map(f=><option key={f.id} value={f.id}>{f.nome || f.empresa}</option>)}
-                    </select>
-                 </div>
+                 {cursoSelecionado && (
+                   <div className="order-list">
+                      <div className="toolbar">
+                         <span>Multiplicador:</span>
+                         <button className={multiplicador===1?'btn-tgl on':'btn-tgl'} onClick={()=>setMultiplicador(1)}>1x (Normal)</button>
+                         <button className={multiplicador===2?'btn-tgl on':'btn-tgl'} onClick={()=>setMultiplicador(2)}>2x (Dobrar)</button>
+                         <button className={multiplicador===3?'btn-tgl on':'btn-tgl'} onClick={()=>setMultiplicador(3)}>3x (Triplicar)</button>
+                      </div>
+                      <table className="std-table">
+                        <thead><tr><th>Usar</th><th>Material</th><th>Qtd Base</th><th>Total Final</th></tr></thead>
+                        <tbody>
+                          {itensDoPedido.map((item, idx) => (
+                            <tr key={idx} className={item.selecionado ? 'row-selected' : 'row-muted'}>
+                              <td onClick={()=>toggleItem(idx)} style={{cursor:'pointer', textAlign:'center', width: 50}}>
+                                 {item.selecionado ? <CheckSquare color="green"/> : <Square color="#ccc"/>}
+                              </td>
+                              <td>{item.nome} <small>({item.categoria})</small></td>
+                              <td>
+                                 <input type="number" min="0" value={item.qtdOriginal} onChange={(e)=>atualizarQuantidade(idx, e.target.value)} style={{width:60, padding:5, textAlign:'center'}} /> {item.unidade}
+                              </td>
+                              <td><strong>{item.qtdOriginal * multiplicador} {item.unidade}</strong></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                   </div>
+                 )}
                </div>
-               {cursoSelecionado && (
-                 <div className="order-list">
-                    <div className="toolbar screen-only">
-                       <span>Multiplicador:</span>
-                       <button className={multiplicador===1?'btn-tgl on':'btn-tgl'} onClick={()=>setMultiplicador(1)}>1x (Normal)</button>
-                       <button className={multiplicador===2?'btn-tgl on':'btn-tgl'} onClick={()=>setMultiplicador(2)}>2x (Dobrar)</button>
-                       <button className={multiplicador===3?'btn-tgl on':'btn-tgl'} onClick={()=>setMultiplicador(3)}>3x (Triplicar)</button>
-                    </div>
-                    <table className="std-table">
-                      <thead><tr><th className="screen-only">Usar</th><th>Material</th><th>Qtd Base</th><th>Total Final</th></tr></thead>
-                      <tbody>
-                        {itensDoPedido.map((item, idx) => (
-                          // AQUI ESTÁ A MÁGICA: Adiciona a classe 'print-hidden' se não estiver selecionado
-                          <tr key={idx} className={item.selecionado ? 'row-selected' : 'row-muted print-hidden'}>
-                            <td className="screen-only" onClick={()=>toggleItem(idx)} style={{cursor:'pointer', textAlign:'center', width: 50}}>
-                               {item.selecionado ? <CheckSquare color="green"/> : <Square color="#ccc"/>}
-                            </td>
-                            <td>{item.nome} <small>({item.categoria})</small></td>
-                            <td>
-                               <input type="number" min="0" value={item.qtdOriginal} onChange={(e)=>atualizarQuantidade(idx, e.target.value)} style={{width:60, padding:5, textAlign:'center'}} /> {item.unidade}
-                            </td>
-                            <td><strong>{item.qtdOriginal * multiplicador} {item.unidade}</strong></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                 </div>
-               )}
 
+               {/* 3. TABELA DE IMPRESSÃO (SÓ APARECE NO PAPEL E SÓ TEM ITENS SELECIONADOS) */}
+               <div className="print-only-table">
+                  <table className="std-table">
+                    <thead><tr><th>Material</th><th>Qtd Base</th><th>Total Final</th></tr></thead>
+                    <tbody>
+                      {/* O truque final: Filtramos a lista aqui. O navegador NUNCA verá os desmarcados. */}
+                      {itensDoPedido.filter(i => i.selecionado).map((item, idx) => (
+                        <tr key={idx}>
+                          <td>{item.nome} <small>({item.categoria})</small></td>
+                          <td>{item.qtdOriginal} {item.unidade}</td>
+                          <td><strong>{item.qtdOriginal * multiplicador} {item.unidade}</strong></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+               </div>
+
+               {/* 4. RODAPÉ (SÓ APARECE NA IMPRESSÃO) */}
                <div className="print-only-footer">
                   <div className="info-block">
                      <strong>Requisitante (SENAI):</strong><br/>
@@ -352,7 +371,8 @@ export default function App() {
                   </div>
                </div>
 
-               <div className="actions screen-only" style={{alignItems:'flex-end'}}>
+               {/* 5. BOTÕES (SÓ APARECEM NA TELA) */}
+               <div className="actions screen-only-area" style={{alignItems:'flex-end'}}>
                   <div className="field" style={{marginRight:10}}><label style={{fontSize:'0.8rem'}}>WhatsApp retorno (Opcional):</label><input placeholder="(18) 99999-9999" value={telefoneRetorno} onChange={e=>setTelefoneRetorno(e.target.value)} style={{padding:8}}/></div>
                   <button className="btn-primary" onClick={()=>enviarPedido('email')}>📧 Enviar E-mail</button>
                   <button className="btn-secondary" onClick={()=>enviarPedido('impressao')}>🖨️ Imprimir / PDF</button>

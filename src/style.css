@@ -28,7 +28,7 @@ header h2 { margin: 0; color: #333; font-size: 1.4rem; }
 .work-area { padding: 30px; overflow-y: auto; flex: 1; }
 .panel { background: white; padding: 30px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-top: 3px solid #003366; }
 
-/* --- DASHBOARD & OUTROS --- */
+/* --- DASHBOARD --- */
 .header-transparent { background: transparent !important; border: none !important; }
 .header-transparent h2 { color: white !important; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
 .dashboard-bg { background: linear-gradient(135deg, #003366, #ce0000); background-size: cover; padding: 30px; }
@@ -85,19 +85,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* =========================================
    CONFIGURAÇÃO DE IMPRESSÃO (MODO PAPEL)
    ========================================= */
-.print-only-header, .print-only-footer { display: none; }
+/* Por padrão, ESCONDE a tabela de impressão e o cabeçalho/rodapé na tela */
+.print-only-header, .print-only-footer, .print-only-table { display: none; }
 
 @media print {
   @page { size: A4; margin: 10mm 15mm; }
 
-  /* 1. Mostra cabeçalho/rodapé e esconde menus */
-  .print-only-header, .print-only-footer { display: block !important; }
-  .sidebar, .actions, .toolbar, header, .btn-add, .btn-logout, .user-box, .menu-divisor, .btn-icon, .screen-only { display: none !important; }
+  /* 1. FAZ O TROCA-TROCA: Esconde a área de tela e mostra a área de impressão */
+  .screen-only-area, .sidebar, .actions, .toolbar, header, .btn-add, .btn-logout, .user-box, .menu-divisor, .btn-icon, .screen-only { display: none !important; }
+  
+  /* 2. Mostra as áreas especiais de impressão */
+  .print-only-header, .print-only-footer, .print-only-table { display: block !important; }
 
-  /* 2. --- CORREÇÃO DEFINITIVA: ESCONDE PELA NOVA CLASSE --- */
-  .print-hidden { display: none !important; }
-
-  /* 3. Limpa o layout */
+  /* 3. Limpeza Geral do Layout */
   body, .app-layout, .content-area, .panel {
     background: white !important; margin: 0 !important; padding: 0 !important;
     width: 100% !important; height: auto !important;
@@ -106,13 +106,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .panel::before, .panel::after { content: none !important; display: none !important; }
   .panel { padding: 0 !important; border: none !important; }
 
-  /* 4. Estilos de Impressão */
+  /* 4. Estilos de Rodapé e Tabela Limpa */
   .print-only-footer { margin-top: 40px; border-top: 2px solid #eee; padding-top: 20px; display: flex; justify-content: space-between; }
   .info-block { line-height: 1.6; font-size: 0.9rem; }
   .std-table th, .std-table td { border-color: #000 !important; padding: 8px 5px !important; }
   .std-table th { background-color: #ddd !important; -webkit-print-color-adjust: exact; }
-
-  /* 5. Inputs sem borda */
-  input[type="number"] { border: none !important; background: transparent !important; padding: 0 !important; text-align: center !important; -moz-appearance: textfield; }
-  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 }
