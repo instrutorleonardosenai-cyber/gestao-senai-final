@@ -33,7 +33,7 @@ export default function App() {
   const [fornecedorSelecionado, setFornecedorSelecionado] = useState('');
   const [itensDoPedido, setItensDoPedido] = useState([]);
   const [multiplicador, setMultiplicador] = useState(1);
-  const [telefoneRetorno, setTelefoneRetorno] = useState(''); // Novo para impressão
+  const [telefoneRetorno, setTelefoneRetorno] = useState('');
 
   // --- CADASTROS ---
   const [novoMaterial, setNovoMaterial] = useState({ nome: '', unidade: 'un', categoria: 'Consumo' });
@@ -101,14 +101,26 @@ export default function App() {
     }
   }
 
-  // --- FUNÇÕES DE EXCLUSÃO ---
+  // --- FUNÇÕES DE AÇÃO ---
+  function atualizarQuantidade(index, novoValor) {
+    const novaLista = [...itensDoPedido];
+    const qtd = Number(novoValor) < 0 ? 0 : Number(novoValor);
+    novaLista[index].qtdOriginal = qtd;
+    setItensDoPedido(novaLista);
+  }
+
+  function toggleItem(index) {
+    const novaLista = [...itensDoPedido];
+    novaLista[index].selecionado = !novaLista[index].selecionado;
+    setItensDoPedido(novaLista);
+  }
+
   async function excluirItem(tabela, id) {
     if (!window.confirm('Tem certeza que deseja excluir este item?')) return;
     await supabase.from(tabela).delete().eq('id', id);
     carregarDados();
   }
 
-  // --- FUNÇÕES DE CADASTRO ---
   async function salvarFornecedor() {
     if (!novoFornecedor.nome && !novoFornecedor.empresa) return alert('Nome da empresa é obrigatório.');
     const dadosSalvar = { ...novoFornecedor, nome: novoFornecedor.nome, empresa: novoFornecedor.nome };
@@ -141,12 +153,6 @@ export default function App() {
     setNovoUsuario({ nome: '', email: '', senha: '', role: 'user' });
     alert('Usuário cadastrado!');
     carregarDados();
-  }
-
-  function toggleItem(index) {
-    const novaLista = [...itensDoPedido];
-    novaLista[index].selecionado = !novaLista[index].selecionado;
-    setItensDoPedido(novaLista);
   }
 
   // --- ENVIAR PEDIDO ---
@@ -188,7 +194,6 @@ export default function App() {
     carregarDados();
   }
 
-  // --- CÁLCULO PARA O DASHBOARD (GRÁFICO) ---
   const rankingCursos = historico.reduce((acc, curr) => {
     acc[curr.curso_nome] = (acc[curr.curso_nome] || 0) + 1;
     return acc;
@@ -196,10 +201,8 @@ export default function App() {
   const dadosGrafico = Object.entries(rankingCursos).sort((a,b) => b[1] - a[1]).slice(0, 4); 
   const totalPedidos = historico.length; 
 
-  // --- OBTER DADOS PARA IMPRESSÃO ---
   const fornecedorAtual = fornecedores.find(f => f.id == fornecedorSelecionado);
   const cursoAtualNome = cursos.find(c => c.id == cursoSelecionado)?.nome;
-
 
   if (!usuarioLogado) {
     return (
@@ -247,28 +250,14 @@ export default function App() {
 
         <div className={`work-area ${tela === 'dashboard' ? 'dashboard-bg' : ''}`}>
           
-          {/* --- DASHBOARD MODERNO --- */}
           {tela === 'dashboard' && (
              <div className="dashboard-container">
                 <div className="kpi-row">
-                  <div className="glass-card">
-                    <div className="icon-bg blue"><FileText size={24} color="white"/></div>
-                    <div><h3>Total Pedidos</h3><h1>{historico.length}</h1></div>
-                  </div>
-                  <div className="glass-card">
-                    <div className="icon-bg green"><Layers size={24} color="white"/></div>
-                    <div><h3>Cursos Ativos</h3><h1>{cursos.length}</h1></div>
-                  </div>
-                  <div className="glass-card">
-                    <div className="icon-bg purple"><Package size={24} color="white"/></div>
-                    <div><h3>Fornecedores</h3><h1>{fornecedores.length}</h1></div>
-                  </div>
-                  <div className="glass-card">
-                    <div className="icon-bg orange"><Users size={24} color="white"/></div>
-                    <div><h3>Usuários</h3><h1>{usuarios.length}</h1></div>
-                  </div>
+                  <div className="glass-card"><div className="icon-bg blue"><FileText size={24} color="white"/></div><div><h3>Total Pedidos</h3><h1>{historico.length}</h1></div></div>
+                  <div className="glass-card"><div className="icon-bg green"><Layers size={24} color="white"/></div><div><h3>Cursos Ativos</h3><h1>{cursos.length}</h1></div></div>
+                  <div className="glass-card"><div className="icon-bg purple"><Package size={24} color="white"/></div><div><h3>Fornecedores</h3><h1>{fornecedores.length}</h1></div></div>
+                  <div className="glass-card"><div className="icon-bg orange"><Users size={24} color="white"/></div><div><h3>Usuários</h3><h1>{usuarios.length}</h1></div></div>
                 </div>
-
                 <div className="charts-row">
                    <div className="chart-card">
                       <h3>📊 Cursos com Mais Demandas</h3>
@@ -276,54 +265,36 @@ export default function App() {
                         {dadosGrafico.length === 0 ? <p>Sem dados suficientes.</p> : 
                           dadosGrafico.map(([nome, qtd], idx) => {
                             const porcentagem = Math.min((qtd / (totalPedidos || 1)) * 100 * 2, 100); 
-                            return (
-                              <div key={idx} className="bar-group">
-                                <div className="bar-label"><span>{nome}</span> <span>{qtd} pedidos</span></div>
-                                <div className="bar-track">
-                                  <div className="bar-fill" style={{width: `${porcentagem}%`}}></div>
-                                </div>
-                              </div>
-                            );
+                            return (<div key={idx} className="bar-group"><div className="bar-label"><span>{nome}</span> <span>{qtd} pedidos</span></div><div className="bar-track"><div className="bar-fill" style={{width: `${porcentagem}%`}}></div></div></div>);
                           })
                         }
                       </div>
                    </div>
-
                    <div className="chart-card">
                       <h3>🕒 Atividade Recente</h3>
                       <div className="activity-list">
-                        {historico.slice(0, 5).map(h => (
-                           <div key={h.id} className="activity-item">
-                             <div className="dot"></div>
-                             <div>
-                               <strong>{h.usuario_nome}</strong> gerou pedido para <br/>
-                               <small>{h.fornecedor_nome}</small>
-                             </div>
-                             <span className="time">{new Date(h.data_envio).toLocaleDateString()}</span>
-                           </div>
-                        ))}
+                        {historico.slice(0, 5).map(h => (<div key={h.id} className="activity-item"><div className="dot"></div><div><strong>{h.usuario_nome}</strong> gerou pedido para <br/><small>{h.fornecedor_nome}</small></div><span className="time">{new Date(h.data_envio).toLocaleDateString()}</span></div>))}
                       </div>
                    </div>
                 </div>
              </div>
           )}
 
-          {/* --- TELA PEDIDO (COM ESTRUTURA DE IMPRESSÃO) --- */}
           {tela === 'pedido' && (
             <div className="panel">
-               {/* --- ÁREA EXCLUSIVA DE IMPRESSÃO (CABEÇALHO) --- */}
                <div className="print-only-header">
                   <div style={{textAlign:'center', marginBottom: 20}}>
-                    <h1 style={{margin:0, fontSize:'1.8rem', color:'#ce0000'}}>SENAI</h1>
-                    <p style={{margin:'5px 0', fontSize:'0.9rem'}}>Av. Oswaldo Ribeiro, 726 - Jardim Marupiara, Presidente Prudente - SP</p>
-                    <p style={{margin:'5px 0', fontSize:'0.9rem'}}>Telefone: (18) 3902-8500</p>
+                    <h1 style={{margin:0, fontSize:'1.4rem', color:'#ce0000', textTransform: 'uppercase'}}>SENAI Presidente Prudente</h1>
+                    <h2 style={{margin:0, fontSize:'1.1rem', color:'#333', fontWeight: 'normal', marginBottom: 5}}>"Santo Paschoal Crepaldi"</h2>
+                    <p style={{margin:'2px 0', fontSize:'0.85rem'}}>Rua Roberto Mange, 151 - Jardim Marupiara - Presidente Prudente/SP</p>
+                    <p style={{margin:'2px 0', fontSize:'0.85rem'}}>CEP: 19060-030 | Telefone: (18) 3902-8500</p>
                   </div>
                   <hr style={{borderColor:'#ccc'}}/>
                   <h2 style={{textAlign:'center', marginTop:20, textTransform:'uppercase'}}>Orçamento de Material</h2>
                   {cursoAtualNome && <p style={{textAlign:'center', fontWeight:'bold'}}>Lista ref.: {cursoAtualNome}</p>}
                </div>
 
-               <div className="row screen-only"> {/* 'screen-only' esconde na impressão */}
+               <div className="row screen-only">
                  <div className="field">
                     <label>1. Lista (Curso):</label>
                     <select value={cursoSelecionado} onChange={e=>setCursoSelecionado(e.target.value)}>
@@ -351,12 +322,15 @@ export default function App() {
                       <thead><tr><th className="screen-only">Usar</th><th>Material</th><th>Qtd Base</th><th>Total Final</th></tr></thead>
                       <tbody>
                         {itensDoPedido.map((item, idx) => (
-                          <tr key={idx} className={item.selecionado ? 'row-selected' : 'row-muted'}>
+                          // AQUI ESTÁ A MÁGICA: Adiciona a classe 'print-hidden' se não estiver selecionado
+                          <tr key={idx} className={item.selecionado ? 'row-selected' : 'row-muted print-hidden'}>
                             <td className="screen-only" onClick={()=>toggleItem(idx)} style={{cursor:'pointer', textAlign:'center', width: 50}}>
                                {item.selecionado ? <CheckSquare color="green"/> : <Square color="#ccc"/>}
                             </td>
                             <td>{item.nome} <small>({item.categoria})</small></td>
-                            <td>{item.qtdOriginal} {item.unidade}</td>
+                            <td>
+                               <input type="number" min="0" value={item.qtdOriginal} onChange={(e)=>atualizarQuantidade(idx, e.target.value)} style={{width:60, padding:5, textAlign:'center'}} /> {item.unidade}
+                            </td>
                             <td><strong>{item.qtdOriginal * multiplicador} {item.unidade}</strong></td>
                           </tr>
                         ))}
@@ -365,7 +339,6 @@ export default function App() {
                  </div>
                )}
 
-               {/* --- ÁREA EXCLUSIVA DE IMPRESSÃO (RODAPÉ) --- */}
                <div className="print-only-footer">
                   <div className="info-block">
                      <strong>Requisitante (SENAI):</strong><br/>
@@ -380,10 +353,7 @@ export default function App() {
                </div>
 
                <div className="actions screen-only" style={{alignItems:'flex-end'}}>
-                  <div className="field" style={{marginRight:10}}>
-                     <label style={{fontSize:'0.8rem'}}>WhatsApp retorno (Opcional):</label>
-                     <input placeholder="(18) 99999-9999" value={telefoneRetorno} onChange={e=>setTelefoneRetorno(e.target.value)} style={{padding:8}}/>
-                  </div>
+                  <div className="field" style={{marginRight:10}}><label style={{fontSize:'0.8rem'}}>WhatsApp retorno (Opcional):</label><input placeholder="(18) 99999-9999" value={telefoneRetorno} onChange={e=>setTelefoneRetorno(e.target.value)} style={{padding:8}}/></div>
                   <button className="btn-primary" onClick={()=>enviarPedido('email')}>📧 Enviar E-mail</button>
                   <button className="btn-secondary" onClick={()=>enviarPedido('impressao')}>🖨️ Imprimir / PDF</button>
                </div>
@@ -396,15 +366,7 @@ export default function App() {
               <table className="std-table">
                 <thead><tr><th>Data</th><th>Quem Pediu</th><th>Fornecedor</th><th>Curso</th><th>Tipo</th></tr></thead>
                 <tbody>
-                  {historico.map(h => (
-                    <tr key={h.id}>
-                      <td>{new Date(h.data_envio).toLocaleDateString()} <small>{new Date(h.data_envio).toLocaleTimeString()}</small></td>
-                      <td>{h.usuario_nome}</td>
-                      <td>{h.fornecedor_nome}</td>
-                      <td>{h.curso_nome}</td>
-                      <td><span className="tag">{h.tipo_acao}</span></td>
-                    </tr>
-                  ))}
+                  {historico.map(h => (<tr key={h.id}><td>{new Date(h.data_envio).toLocaleDateString()} <small>{new Date(h.data_envio).toLocaleTimeString()}</small></td><td>{h.usuario_nome}</td><td>{h.fornecedor_nome}</td><td>{h.curso_nome}</td><td><span className="tag">{h.tipo_acao}</span></td></tr>))}
                 </tbody>
               </table>
             </div>
@@ -413,112 +375,35 @@ export default function App() {
           {tela === 'fornecedores' && (
             <div className="panel">
                <h3>Cadastrar Parceiro</h3>
-               <div className="row-inline">
-                  <div className="field" style={{flex:2}}><label>Nome Empresa *</label><input value={novoFornecedor.nome} onChange={e=>setNovoFornecedor({...novoFornecedor, nome:e.target.value})}/></div>
-                  <div className="field" style={{flex:1}}><label>Ramo</label><input placeholder="Ex: Construção" value={novoFornecedor.ramo} onChange={e=>setNovoFornecedor({...novoFornecedor, ramo:e.target.value})}/></div>
-               </div>
-               <div className="row-inline">
-                  <div className="field"><label>Contato</label><input value={novoFornecedor.contato_nome} onChange={e=>setNovoFornecedor({...novoFornecedor, contato_nome:e.target.value})}/></div>
-                  <div className="field"><label>E-mail *</label><input value={novoFornecedor.email} onChange={e=>setNovoFornecedor({...novoFornecedor, email:e.target.value})}/></div>
-                  <div className="field"><label>Telefone</label><input value={novoFornecedor.telefone} onChange={e=>setNovoFornecedor({...novoFornecedor, telefone:e.target.value})}/></div>
-               </div>
-               <div className="row-inline">
-                  <div className="field" style={{flex:2}}><label>Endereço Completo</label><input value={novoFornecedor.endereco} onChange={e=>setNovoFornecedor({...novoFornecedor, endereco:e.target.value})}/></div>
-                  <button className="btn-add" style={{marginTop:24}} onClick={salvarFornecedor} title="Salvar"><Plus color="white"/></button>
-               </div>
-               
+               <div className="row-inline"><div className="field" style={{flex:2}}><label>Nome Empresa *</label><input value={novoFornecedor.nome} onChange={e=>setNovoFornecedor({...novoFornecedor, nome:e.target.value})}/></div><div className="field" style={{flex:1}}><label>Ramo</label><input placeholder="Ex: Construção" value={novoFornecedor.ramo} onChange={e=>setNovoFornecedor({...novoFornecedor, ramo:e.target.value})}/></div></div>
+               <div className="row-inline"><div className="field"><label>Contato</label><input value={novoFornecedor.contato_nome} onChange={e=>setNovoFornecedor({...novoFornecedor, contato_nome:e.target.value})}/></div><div className="field"><label>E-mail *</label><input value={novoFornecedor.email} onChange={e=>setNovoFornecedor({...novoFornecedor, email:e.target.value})}/></div><div className="field"><label>Telefone</label><input value={novoFornecedor.telefone} onChange={e=>setNovoFornecedor({...novoFornecedor, telefone:e.target.value})}/></div></div>
+               <div className="row-inline"><div className="field" style={{flex:2}}><label>Endereço Completo</label><input value={novoFornecedor.endereco} onChange={e=>setNovoFornecedor({...novoFornecedor, endereco:e.target.value})}/></div><button className="btn-add" style={{marginTop:24}} onClick={salvarFornecedor} title="Salvar"><Plus color="white"/></button></div>
                <h3 style={{marginTop:30}}>Lista de Fornecedores</h3>
-               <table className="std-table">
-                 <thead><tr><th>Empresa</th><th>Contato</th><th>Endereço</th><th>Ação</th></tr></thead>
-                 <tbody>
-                   {fornecedores.map(f => (
-                     <tr key={f.id}>
-                       <td><strong>{f.nome || f.empresa}</strong><br/><small>{f.ramo}</small></td>
-                       <td>{f.email}<br/><small>{f.telefone}</small></td>
-                       <td>{f.endereco}</td>
-                       <td><button className="btn-icon" onClick={()=>excluirItem('fornecedores', f.id)} style={{color:'red', border:'none', background:'none', cursor:'pointer'}}><Trash2 size={18}/></button></td>
-                     </tr>
-                   ))}
-                 </tbody>
-               </table>
+               <table className="std-table"><thead><tr><th>Empresa</th><th>Contato</th><th>Endereço</th><th>Ação</th></tr></thead><tbody>{fornecedores.map(f => (<tr key={f.id}><td><strong>{f.nome || f.empresa}</strong><br/><small>{f.ramo}</small></td><td>{f.email}<br/><small>{f.telefone}</small></td><td>{f.endereco}</td><td><button className="btn-icon" onClick={()=>excluirItem('fornecedores', f.id)} style={{color:'red', border:'none', background:'none', cursor:'pointer'}}><Trash2 size={18}/></button></td></tr>))}</tbody></table>
             </div>
           )}
 
            {tela === 'materiais' && (
              <div className="panel">
                 <h3>Catálogo de Materiais</h3>
-                <div className="row-inline">
-                  <div className="field" style={{flex:2}}>
-                    <label>Nome do Item</label>
-                    <input value={novoMaterial.nome} onChange={e=>setNovoMaterial({...novoMaterial, nome:e.target.value})}/>
-                  </div>
-                  <div className="field" style={{flex:1}}>
-                    <label>Categoria</label>
-                    <select value={novoMaterial.categoria} onChange={e=>setNovoMaterial({...novoMaterial, categoria:e.target.value})}>
-                      <option>Consumo</option>
-                      <option>Ferramentas</option>
-                      <option>Didáticos</option>
-                      <option>Geral</option>
-                    </select>
-                  </div>
-                  <div className="field" style={{width: 80}}>
-                    <label>Unid.</label>
-                    <select value={novoMaterial.unidade} onChange={e=>setNovoMaterial({...novoMaterial, unidade:e.target.value})}>
-                      <option value="un">Un</option>
-                      <option value="cx">Cx</option>
-                      <option value="pct">Pct</option>
-                      <option value="m">m</option>
-                    </select>
-                  </div>
-                  <button className="btn-add" style={{marginTop:24}} onClick={salvarMaterial}><Plus color="white"/></button>
-                </div>
-                <div className="list-grid">
-                  {materiais.map(m => (
-                    <div key={m.id} className="grid-item">
-                      <div style={{flex:1}}><b>{m.nome}</b><br/><span className={`tag ${m.categoria}`}>{m.categoria}</span> <small>({m.unidade})</small></div>
-                      <button onClick={()=>excluirItem('materiais', m.id)} style={{border:'none', background:'none', cursor:'pointer', color:'#999'}}><Trash2 size={16}/></button>
-                    </div>
-                  ))}
-                </div>
+                <div className="row-inline"><div className="field" style={{flex:2}}><label>Nome do Item</label><input value={novoMaterial.nome} onChange={e=>setNovoMaterial({...novoMaterial, nome:e.target.value})}/></div><div className="field" style={{flex:1}}><label>Categoria</label><select value={novoMaterial.categoria} onChange={e=>setNovoMaterial({...novoMaterial, categoria:e.target.value})}><option>Consumo</option><option>Ferramentas</option><option>Didáticos</option><option>Geral</option></select></div><div className="field" style={{width: 80}}><label>Unid.</label><select value={novoMaterial.unidade} onChange={e=>setNovoMaterial({...novoMaterial, unidade:e.target.value})}><option value="un">Un</option><option value="cx">Cx</option><option value="pct">Pct</option><option value="m">m</option></select></div><button className="btn-add" style={{marginTop:24}} onClick={salvarMaterial}><Plus color="white"/></button></div>
+                <div className="list-grid">{materiais.map(m => (<div key={m.id} className="grid-item"><div style={{flex:1}}><b>{m.nome}</b><br/><span className={`tag ${m.categoria}`}>{m.categoria}</span> <small>({m.unidade})</small></div><button onClick={()=>excluirItem('materiais', m.id)} style={{border:'none', background:'none', cursor:'pointer', color:'#999'}}><Trash2 size={16}/></button></div>))}</div>
              </div>
            )}
 
            {tela === 'cursos' && (
              <div className="panel">
                <h3>Gestão de Listas (Cursos)</h3>
-               <div className="row-inline">
-                 <div className="field"><label>Nome do Novo Curso / Lista</label><input value={novoCurso} onChange={e=>setNovoCurso(e.target.value)} placeholder="Ex: Eletricista 2025"/></div>
-                 <button className="btn-add" style={{marginTop:24}} onClick={salvarCurso}><Plus color="white"/></button>
-               </div>
-               <div className="list-container" style={{marginTop:20}}>
-                 {cursos.map(c => (<div key={c.id} className="simple-item" style={{display:'flex', justifyContent:'space-between', padding:15, borderBottom:'1px solid #eee'}}><span>{c.nome}</span><button onClick={()=>excluirItem('cursos', c.id)} style={{border:'none', background:'none', cursor:'pointer', color:'red'}}><Trash2 size={16}/></button></div>))}
-               </div>
+               <div className="row-inline"><div className="field"><label>Nome do Novo Curso / Lista</label><input value={novoCurso} onChange={e=>setNovoCurso(e.target.value)} placeholder="Ex: Eletricista 2025"/></div><button className="btn-add" style={{marginTop:24}} onClick={salvarCurso}><Plus color="white"/></button></div>
+               <div className="list-container" style={{marginTop:20}}>{cursos.map(c => (<div key={c.id} className="simple-item" style={{display:'flex', justifyContent:'space-between', padding:15, borderBottom:'1px solid #eee'}}><span>{c.nome}</span><button onClick={()=>excluirItem('cursos', c.id)} style={{border:'none', background:'none', cursor:'pointer', color:'red'}}><Trash2 size={16}/></button></div>))}</div>
              </div>
            )}
 
            {tela === 'usuarios' && (
              <div className="panel">
                <h3>Controle de Usuários</h3>
-               <div className="row-inline">
-                 <div className="field"><label>Nome</label><input value={novoUsuario.nome} onChange={e=>setNovoUsuario({...novoUsuario, nome:e.target.value})}/></div>
-                 <div className="field"><label>E-mail</label><input value={novoUsuario.email} onChange={e=>setNovoUsuario({...novoUsuario, email:e.target.value})}/></div>
-                 <div className="field"><label>Senha</label><input value={novoUsuario.senha} onChange={e=>setNovoUsuario({...novoUsuario, senha:e.target.value})}/></div>
-                 <div className="field" style={{maxWidth:100}}><label>Perfil</label><select value={novoUsuario.role} onChange={e=>setNovoUsuario({...novoUsuario, role:e.target.value})}><option value="user">Comum</option><option value="admin">Admin</option></select></div>
-                 <button className="btn-add" style={{marginTop:24}} onClick={salvarUsuario}><Plus color="white"/></button>
-               </div>
-               <table className="std-table">
-                 <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ação</th></tr></thead>
-                 <tbody>
-                   {usuarios.map(u => (
-                     <tr key={u.id}>
-                       <td>{u.nome}</td>
-                       <td>{u.email}</td>
-                       <td>{u.role === 'admin' ? <span className="tag" style={{background:'red', color:'white'}}>ADMIN</span> : 'Comum'}</td>
-                       <td><button onClick={()=>excluirItem('usuarios', u.id)} style={{border:'none', background:'none', cursor:'pointer', color:'red'}}><Trash2 size={16}/></button></td>
-                     </tr>
-                   ))}
-                 </tbody>
-               </table>
+               <div className="row-inline"><div className="field"><label>Nome</label><input value={novoUsuario.nome} onChange={e=>setNovoUsuario({...novoUsuario, nome:e.target.value})}/></div><div className="field"><label>E-mail</label><input value={novoUsuario.email} onChange={e=>setNovoUsuario({...novoUsuario, email:e.target.value})}/></div><div className="field"><label>Senha</label><input value={novoUsuario.senha} onChange={e=>setNovoUsuario({...novoUsuario, senha:e.target.value})}/></div><div className="field" style={{maxWidth:100}}><label>Perfil</label><select value={novoUsuario.role} onChange={e=>setNovoUsuario({...novoUsuario, role:e.target.value})}><option value="user">Comum</option><option value="admin">Admin</option></select></div><button className="btn-add" style={{marginTop:24}} onClick={salvarUsuario}><Plus color="white"/></button></div>
+               <table className="std-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ação</th></tr></thead><tbody>{usuarios.map(u => (<tr key={u.id}><td>{u.nome}</td><td>{u.email}</td><td>{u.role === 'admin' ? <span className="tag" style={{background:'red', color:'white'}}>ADMIN</span> : 'Comum'}</td><td><button onClick={()=>excluirItem('usuarios', u.id)} style={{border:'none', background:'none', cursor:'pointer', color:'red'}}><Trash2 size={16}/></button></td></tr>))}</tbody></table>
              </div>
            )}
         </div>
