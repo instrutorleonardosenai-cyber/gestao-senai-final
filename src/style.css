@@ -62,15 +62,19 @@ header h2 { margin: 0; color: #333; font-size: 1.4rem; }
 .row-inline { display: flex; gap: 15px; align-items: flex-end; margin-bottom: 20px; }
 .field { flex: 1; display: flex; flex-direction: column; gap: 5px; }
 label { font-weight: 600; font-size: 0.9rem; color: #444; }
-input, select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; width: 100%; font-family: inherit; } 
+input, select, textarea { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; width: 100%; font-family: inherit; } 
+textarea.obs-area { min-height: 80px; resize: vertical; }
+
 .std-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
 .std-table th { background: #f4f4f4; padding: 12px; text-align: left; border-bottom: 2px solid #ddd; font-size: 0.9rem; color: #333; }
 .std-table td { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.95rem; }
-.row-selected { background-color: #e8f0fe; font-weight: 500; }
-.row-muted { opacity: 0.5; background-color: #f9f9f9; }
-.toolbar { background: #f9fafc; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 10px; border: 1px solid #eee; margin-bottom: 15px; }
-.btn-tgl { padding: 8px 16px; border: 1px solid #ccc; background: white; cursor: pointer; border-radius: 4px; font-size: 0.9rem; }
-.btn-tgl.on { background: #003366; color: white; border-color: #003366; }
+
+/* Estilo da caixa de histórico */
+.historico-box { margin-top: 40px; background: #f9f9f9; padding: 15px; border-left: 4px solid #ce0000; border-radius: 4px; }
+.historico-box h4 { margin-top: 0; color: #444; }
+.historico-box ul { list-style: none; padding: 0; margin: 0; }
+.historico-box li { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; color: #666; }
+
 .btn-primary { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 1rem; }
 .btn-secondary { background: #6c757d; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 1rem; }
 .btn-add { background: #28a745; width: 42px; height: 42px; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
@@ -85,30 +89,31 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* =========================================
    CONFIGURAÇÃO DE IMPRESSÃO (MODO PAPEL)
    ========================================= */
-/* Por padrão, ESCONDE a tabela de impressão e o cabeçalho/rodapé na tela */
-.print-only-header, .print-only-footer, .print-only-table { display: none; }
+.print-only-header, .print-only-footer { display: none; }
 
 @media print {
   @page { size: A4; margin: 10mm 15mm; }
 
-  /* 1. FAZ O TROCA-TROCA: Esconde a área de tela e mostra a área de impressão */
-  .screen-only-area, .sidebar, .actions, .toolbar, header, .btn-add, .btn-logout, .user-box, .menu-divisor, .btn-icon, .screen-only { display: none !important; }
+  /* Elementos que aparecem só na impressão */
+  .print-only-header, .print-only-footer { display: block !important; }
   
-  /* 2. Mostra as áreas especiais de impressão */
-  .print-only-header, .print-only-footer, .print-only-table { display: block !important; }
+  /* Elementos que SOMEM da impressão */
+  .sidebar, .actions, .toolbar, header, .btn-add, .btn-logout, .user-box, .menu-divisor, .btn-icon, .screen-only { display: none !important; }
 
-  /* 3. Limpeza Geral do Layout */
+  /* Limpeza Geral */
   body, .app-layout, .content-area, .panel {
     background: white !important; margin: 0 !important; padding: 0 !important;
     width: 100% !important; height: auto !important;
     border: none !important; box-shadow: none !important; overflow: visible !important;
   }
-  .panel::before, .panel::after { content: none !important; display: none !important; }
   .panel { padding: 0 !important; border: none !important; }
+  .panel::before, .panel::after { content: none !important; }
 
-  /* 4. Estilos de Rodapé e Tabela Limpa */
   .print-only-footer { margin-top: 40px; border-top: 2px solid #eee; padding-top: 20px; display: flex; justify-content: space-between; }
   .info-block { line-height: 1.6; font-size: 0.9rem; }
   .std-table th, .std-table td { border-color: #000 !important; padding: 8px 5px !important; }
   .std-table th { background-color: #ddd !important; -webkit-print-color-adjust: exact; }
+
+  input[type="number"] { border: none !important; background: transparent !important; padding: 0 !important; text-align: center !important; -moz-appearance: textfield; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 }
